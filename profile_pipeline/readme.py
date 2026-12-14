@@ -15,6 +15,7 @@ referenced: GitHub's profile page discards width conditions in these sources.
 
 from __future__ import annotations
 
+from .components.career import path_summary
 from .components.story import STAGES
 
 RAW = "https://raw.githubusercontent.com/{handle}/{handle}/{branch}/"
@@ -69,7 +70,7 @@ def compose(profile: dict, base: str, blob: str = "") -> str:
         heading("transform", base),
         picture("toolbox", "Toolbox grouped by domain: " + "; ".join(
             f'{g["name"]}: ' + ", ".join(t["name"] for t in g["tools"]) for g in profile["groups"]), base),
-        picture("path", "Trajectory drawn as git log --graph in topological order, without dates", base),
+        picture("path", path_summary(profile), base),
 
         heading("load", base),
         picture("aries", f'{res["name"]} research, conceptual overview: ' + " → ".join(res["stages"]), base),
@@ -77,7 +78,8 @@ def compose(profile: dict, base: str, blob: str = "") -> str:
         _projects(profile),
 
         heading("observe", base),
-        picture("life", "My contribution calendar of the last 365 days running as Conway's Game of Life", base),
+        picture("life", "Animation: the last 365 days of my GitHub contributions seed Conway's Game of Life; "
+                        "cells colored from cyan to violet across the year, with a population chart", base),
         f'<sub>The calendar seeds Conway\'s Game of Life every day, a nod to my '
         f'<a href="https://github.com/{handle}/Rainbow-Game-of-Life">Rainbow Game of Life</a> '
         f'(C · Pthreads · OpenMP). There is also a <a href="{rainbow}">rainbow edition</a>.</sub>',
@@ -85,7 +87,8 @@ def compose(profile: dict, base: str, blob: str = "") -> str:
             "<details>",
             "<summary>The same calendar, two more ways: an Airflow grid view and the classic snake</summary>",
             "",
-            picture("dag", "Contribution calendar drawn as an Apache Airflow grid view", base),
+            picture("dag", "The last year of GitHub contributions drawn as an Apache Airflow grid view: one column "
+                           "per week, one square per day, best week and longest streak highlighted", base),
             "",
             picture("snake", "Snake eating the contribution calendar", base),
             "",

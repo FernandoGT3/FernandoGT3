@@ -29,7 +29,9 @@ class ReadmeTests(unittest.TestCase):
         for pic in re.findall(r"<picture>.*?</picture>", self.md, flags=re.S):
             self.assertEqual(pic.count("<img "), 1)
             self.assertIn('media="(prefers-color-scheme: dark)"', pic)
-            self.assertNotIn("(prefers-color-scheme: dark) and", pic)  # width first: benign failure mode
+            # Only the theme query: GitHub's profile page rewrites it wholesale, which
+            # dropped width conditions and showed compact layouts on desktop.
+            self.assertEqual(re.findall(r'media="([^"]+)"', pic), ["(prefers-color-scheme: dark)"])
 
     def test_sections_are_native_headings(self):
         headings = re.findall(r"^## .*> ([^<>\n]+)$", self.md, flags=re.M)

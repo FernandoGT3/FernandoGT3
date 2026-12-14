@@ -29,7 +29,7 @@ flowchart LR
 | `profile_pipeline/svg.py` | SVG builder, shared panel chrome, type scale, font subsetting |
 | `profile_pipeline/components/` | One module per component (below) |
 | `profile_pipeline/build.py` | Orchestration and CLI; writes `dist/`, `calendar.json`, `manifest.json` |
-| `profile_pipeline/readme.py` | Generates `README.md` and `preview/README.md` (theme suffixes, compact sources) |
+| `profile_pipeline/readme.py` | Generates `README.md` and `preview/README.md` (one `<picture>` per image) |
 | `requirements.in` / `requirements.txt` | Direct dependencies / lock file with versions and SHA-256 hashes (`pip-compile --generate-hashes`) |
 | `assets/fonts/` | Inter and JetBrains Mono, pre-subset to Latin (licenses included) |
 | `tests/` | Unit, accessibility, safety, budget, README and workflow tests |
@@ -72,21 +72,25 @@ collapsed section; the rainbow edition is a link (not loaded with the page).
 
 ### Themes and screen sizes on GitHub
 
-Each image is **one** `<picture>`, so exactly one image is ever displayed:
+Each image is one `<picture>` with a single `(prefers-color-scheme: dark)`
+source, exactly as GitHub documents it. One image is ever displayed; on the
+profile page GitHub rewrites the query to follow the theme chosen on GitHub,
+elsewhere it follows the OS theme. Panels carry their own background, so a
+mismatch stays legible.
 
-* a `(prefers-color-scheme: dark)` source for the dark variant (GitHub's
-  documented method). Where GitHub rewrites these queries they follow the theme
-  chosen on GitHub; elsewhere they follow the OS theme. Either way the panels
-  carry their own background, so a mismatch is still legible.
-* for `hero`, `toolbox`, `path`, `aries`, `life` and `colophon`, compact
-  480 px sources with `(max-width: 600px)` written **before** the color
-  condition: if a rewrite ever invalidates the combined query, it stops
-  matching and the wide image of the right theme is used.
+What did not work on GitHub (kept here so nobody tries again):
 
-History: the first release used GitHub's `#gh-light-mode-only` /
-`#gh-dark-mode-only` suffixes (two `<img>` per image). On the profile page both
-variants were displayed, so it was replaced by the single `<picture>` above.
-A test now forbids more than one `<img>` per `<picture>`.
+1. `#gh-light-mode-only` / `#gh-dark-mode-only` suffixes (two `<img>` per
+   image): the profile page displayed both variants.
+2. Compact 480 px sources combined with the theme query
+   (`(max-width: 600px) and (prefers-color-scheme: dark)`): the profile page
+   rewrites the `media` of theme sources wholesale, so the width condition
+   was lost and the compact layout appeared on desktop.
+
+The compact layouts are still generated (`*-compact-*.svg`) but not
+referenced. Phones show the wide images scaled down; all prose is Markdown
+text, so the essential information stays readable. Tests forbid any `media`
+other than the theme query.
 
 ### Rules every component follows (tested)
 
@@ -173,8 +177,7 @@ push, open it on the branch, and delete `preview/` before merging. Checklist:
 | Generate the README from `profile.toml` | One source of truth; CI fails if the README drifts |
 | Native `##` headings with stage badges | Anchors, outline menu and screen readers keep working; the pipeline is identity, not navigation |
 | Own SVG components instead of third-party cards | No external services at view time, consistent design, light and dark |
-| One `<picture>` per image (`prefers-color-scheme`), not `#gh-*-mode-only` | The suffixes showed both theme variants on the profile page; `<picture>` can never duplicate, at worst it follows the OS theme |
-| `<picture media="(max-width: 600px)">` for compact layouts | Evaluated by the browser, no GitHub support needed, safe fallback |
+| One `<picture>` per image with only the theme query | The suffixes duplicated panels and width queries were discarded on the profile page; the documented form is the only one that behaved |
 | Orphan `output` branch, force-pushed | No bot commits on `main`, no history growth |
 | Separate `build` (read) and `publish` (write) jobs | Third-party code and dependencies never hold a write token |
 | Hash-pinned dependencies, SHA-pinned actions | Reproducible builds, supply-chain protection |
@@ -196,6 +199,8 @@ push, open it on the branch, and delete `preview/` before merging. Checklist:
 
 ## Known limitations
 
+* On phones the wide images are scaled down (compact layouts cannot be served
+  reliably on the profile page); prose stays native text.
 * Where GitHub does not rewrite `prefers-color-scheme`, images follow the OS
   theme rather than the theme chosen on GitHub (each panel stays legible).
 * GitHub's image cache can delay the daily update by a few hours.

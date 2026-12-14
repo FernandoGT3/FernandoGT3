@@ -2,3 +2,5 @@ __pycache__/
 *.pyc
 .preview-*.html
 /dist/
+test.log
+previous-calendar.json

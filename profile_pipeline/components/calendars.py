@@ -1,9 +1,12 @@
-"""Creative takes on the contribution calendar.
+"""Two readings of the contribution calendar.
 
-* dag_grid   - the year as an Airflow-style grid view: weeks are DAG runs,
-               days are task instances, bars are run "size".
-* life       - the calendar seeds Conway's Game of Life on a torus and is
-               re-streamed one week per tick (a nod to Rainbow-Game-of-Life).
+life      The signature. The last 365 days seed Conway's Game of Life on a
+          torus (B3/S23) and the calendar is re-streamed one week per tick,
+          so the board never dies. Cells fade in and out, a population
+          sparkline plots the run and a counter tracks the generation.
+          A nod to Rainbow-Game-of-Life (C, Pthreads, OpenMP, MPI).
+dag_grid  The year as an Apache Airflow grid view: weeks are DAG runs, days
+          are task instances and bars are run size.
 """
 
 from __future__ import annotations
@@ -11,110 +14,48 @@ from __future__ import annotations
 import colorsys
 import math
 
-from ..data import Calendar
-from ..svg import MONO, SANS, Svg, fmt, rect, text
-from ..theme import Theme, mix
+from ..data import Calendar, Day
+from ..svg import PAD, WIDE, Svg, fmt, panel, rect, text
+from ..theme import Theme, mix, ramp
 
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+
+
+def _row(day: Day) -> int:
+    return (day.date.weekday() + 1) % 7  # Sunday first, like GitHub
 
 
 def _month_labels(cal: Calendar) -> list[tuple[int, str]]:
     out, last = [], None
     for i, week in enumerate(cal.weeks):
         m = week[0].date.month
-        if m != last and week[0].date.day <= 7:
+        if m != last and week[0].date.day <= 7 and i < len(cal.weeks) - 2:
             out.append((i, MONTHS[m - 1]))
         last = m
     return out
 
 
-# ---------------------------------------------------------------------------
-def dag_grid(cal: Calendar, theme: Theme) -> str:
-    W = 900
-    left, right = 58, 20
-    n = len(cal.weeks)
-    step = (W - left - right) / n
-    cell = step * 0.78
-    bars_top, bars_h = 92, 54
-    grid_top = bars_top + bars_h + 10
-    H = grid_top + 7 * step + 64
-    totals = cal.weekly_totals()
-    peak = max(totals) or 1
-
-    desc = (f"{cal.total} contributions in the last year, {cal.active_days} active days, "
-            f"longest streak {cal.longest_streak} days, busiest weekday {cal.busiest_weekday}.")
-    svg = Svg(W, round(H), "Contribution calendar drawn as an Airflow grid view", desc)
-    svg.use_fonts("sans", "sans-medium", "mono", "mono-medium")
-    dark = theme.mode == "dark"
-    svg.style(
-        f".sans{{font-family:{SANS}}}.mono{{font-family:{MONO}}}"
-        f".frame{{fill:{theme.surface};stroke:{theme.border}}}"
-        f".k{{fill:{theme.faint};font-size:12px}}.v{{fill:{theme.text};font-size:12px;font-weight:500}}"
-        f".stat{{fill:{theme.text};font-size:20px;font-weight:600}}.statl{{fill:{theme.muted};font-size:11.5px}}"
-        f".bar{{fill:{theme.accent};opacity:.7}}.rl{{fill:{theme.faint};font-size:10.5px}}"
-        f".axis{{stroke:{theme.border}}}"
-        ".run{animation:bf 16s infinite backwards}"
-        "@keyframes bf{0%{opacity:.3}3%{opacity:1}92%{opacity:1}97%,100%{opacity:.3}}"
-        f".live{{fill:none;stroke:{theme.levels[3]};stroke-width:1.5;animation:pulse 1.4s ease-in-out infinite}}"
-        "@keyframes pulse{50%{opacity:.2}}"
-        f".lg{{fill:{theme.muted};font-size:11px}}"
-    )
-    svg.add(rect(.5, .5, W - 1, H - 1, 14, class_="frame"))
-    # Header: DAG metadata
-    meta = [("dag_id", "contributions"), ("schedule", "@daily"), ("runs", str(n)),
-            ("source", "GitHub GraphQL" if cal.source == "github" else "sample data")]
-    x = 24
-    for k, v in meta:
-        svg.add(f'<text x="{x}" y="34" class="mono"><tspan class="k">{k}: </tspan><tspan class="v">{v}</tspan></text>')
-        x += (len(k) + len(v) + 2) * 7.3 + 22
-    stats = [(f"{cal.total:,}", "contributions"), (str(cal.active_days), "active days"),
-             (f"{cal.longest_streak}d", "longest streak"), (cal.busiest_weekday[:3], "busiest day")]
-    for i, (v, l) in enumerate(stats):
-        sx = 24 + i * 150
-        svg.add(text(sx, 70, v, "sans stat"))
-        svg.add(text(sx + len(v) * 12.5 + 8, 70, l, "sans statl"))
-
-    # Bars (run size) + task instances
-    for i, week in enumerate(cal.weeks):
-        gx = left + i * step
-        h = bars_h * math.log1p(totals[i]) / math.log1p(peak) if totals[i] else 1.5
-        parts = [rect(gx, bars_top + bars_h - h, cell, h, 1.5, class_="bar")]
-        for day in week:
-            row = (day.date.weekday() + 1) % 7
-            parts.append(rect(gx, grid_top + row * step, cell, cell, 2.5, fill=theme.levels[day.level]))
-        svg.add(f'<g class="run" style="animation-delay:{i * 0.04:.2f}s">{"".join(parts)}</g>')
-    last = cal.weeks[-1][-1]
-    lrow = (last.date.weekday() + 1) % 7
-    svg.add(rect(left + (n - 1) * step - 1.5, grid_top + lrow * step - 1.5, cell + 3, cell + 3, 3.5, class_="live"))
-    svg.add(f'<line class="axis" x1="{left}" y1="{bars_top + bars_h + .5}" x2="{W - right}" y2="{bars_top + bars_h + .5}"/>')
-    for row, label in ((1, "mon"), (3, "wed"), (5, "fri")):
-        svg.add(text(left - 10, grid_top + row * step + cell * .8, label, "mono rl", text_anchor="end"))
-    svg.add(text(left - 10, bars_top + bars_h - 2, "size", "mono rl", text_anchor="end"))
-    for i, m in _month_labels(cal):
-        svg.add(text(left + i * step, grid_top + 7 * step + 14, m, "mono rl"))
-    # Legend (Airflow-like state names)
-    ly = H - 22
-    svg.add(text(left, ly + 9, "no_status", "mono lg"))
-    lx = left + 76
-    svg.add(text(lx + 5 * 16 + 6, ly + 9, "success", "mono lg"))
-    for k in range(5):
-        svg.add(rect(lx + k * 16, ly, 11, 11, 2.5, fill=theme.levels[k]))
-    svg.add(text(W - right, ly + 9, "one column = one weekly run · one square = one daily task", "sans lg", text_anchor="end"))
-    return svg.render()
+def _grid(cal: Calendar, width: int = WIDE) -> tuple[int, int, int]:
+    """Integral step keeps every row/column on whole pixels."""
+    cols = len(cal.weeks)
+    step = (width - 2 * PAD - 8) // cols
+    left = (width - step * cols) // 2
+    return cols, step, left
 
 
 # ---------------------------------------------------------------------------
-def life_frames(cal: Calendar, generations: int = 64, inject_level: int = 2) -> list[list[list[bool]]]:
+# Game of Life
+# ---------------------------------------------------------------------------
+def life_frames(cal: Calendar, generations: int, inject_level: int = 2) -> list[list[list[bool]]]:
     cols, rows = len(cal.weeks), 7
     seed = [[False] * cols for _ in range(rows)]
     level = [[0] * cols for _ in range(rows)]
     for c, week in enumerate(cal.weeks):
         for day in week:
-            r = (day.date.weekday() + 1) % 7
-            seed[r][c] = day.level >= 1
-            level[r][c] = day.level
+            seed[_row(day)][c] = day.level >= 1
+            level[_row(day)][c] = day.level
     frames = [seed]
-    board = [row[:] for row in seed]
+    board = [r[:] for r in seed]
     for t in range(1, generations):
         nxt = [[False] * cols for _ in range(rows)]
         for r in range(rows):
@@ -122,8 +63,7 @@ def life_frames(cal: Calendar, generations: int = 64, inject_level: int = 2) -> 
                 n = sum(board[(r + dr) % rows][(c + dc) % cols]
                         for dr in (-1, 0, 1) for dc in (-1, 0, 1) if dr or dc)
                 nxt[r][c] = n == 3 or (board[r][c] and n == 2)
-        # Stream the calendar back in, one week per tick.
-        c = t % cols
+        c = t % cols  # stream one week of the calendar back in
         for r in range(rows):
             if level[r][c] >= inject_level:
                 nxt[r][c] = True
@@ -132,72 +72,196 @@ def life_frames(cal: Calendar, generations: int = 64, inject_level: int = 2) -> 
     return frames
 
 
-def life(cal: Calendar, theme: Theme, sweeps: int = 1, tick: float = 0.18) -> str:
-    W = 900
-    cols = len(cal.weeks)
-    step = (W - 48) // cols  # integral step keeps the <pattern> grid aligned
-    left = (W - step * cols) // 2
-    right = W - left - step * cols
-    cell = round(step * 0.8)
-    top = 64
-    H = top + 7 * step + 46
-    generations = sweeps * cols
-    frames = life_frames(cal, generations)
-    svg = Svg(W, round(H), "Contribution calendar evolving as Conway's Game of Life",
-              "Each active day seeds a live cell; the calendar is re-streamed one week per generation.")
-    svg.use_fonts("sans", "mono", "mono-medium")
-    dark = theme.mode == "dark"
-    dur = generations * tick
-    svg.style(
-        f".sans{{font-family:{SANS}}}.mono{{font-family:{MONO}}}"
-        f".frame{{fill:{theme.surface};stroke:{theme.border}}}"
-        f".h{{fill:{theme.text};font-size:14px;font-weight:500}}.hint{{fill:{theme.faint};font-size:11.5px}}"
-        f".gen{{fill:{theme.muted};font-size:11.5px}}"
-        f".dead{{fill:{theme.levels[0]}}}"
-        ".c{opacity:0}.c.a{opacity:1}"
-    )
-    svg.add(rect(.5, .5, W - 1, H - 1, 14, class_="frame"))
-    svg.add(text(24, 34, "life.run(calendar)", "mono h"))
-    svg.add(text(178, 34, "B3/S23 · toroidal · one week re-streamed per tick", "mono hint"))
+def _keyframes(states: list[bool], fade_in: float = .35, fade_out: float = .7) -> str:
+    """Opacity keyframes with soft births and deaths (fractions of a tick)."""
+    g = len(states)
+    pct = lambda t: f"{max(0.0, min(100.0, t / g * 100)):.3g}%"  # noqa: E731
+    stops = [f"0%{{opacity:{int(states[0])}}}"]
+    for i in range(1, g):
+        if states[i] != states[i - 1]:
+            to = int(states[i])
+            stops.append(f"{pct(i)}{{opacity:{1 - to}}}")
+            stops.append(f"{pct(i + (fade_in if to else fade_out))}{{opacity:{to}}}")
+    if states[-1] != states[0]:  # glide back to the seed at the loop boundary
+        stops.append(f"{pct(g - .6)}{{opacity:{int(states[-1])}}}")
+    stops.append(f"100%{{opacity:{int(states[0])}}}")
+    return "".join(stops)
 
-    keyframes: dict[str, str] = {}
+
+def _rainbow(t: float, dark: bool) -> str:
+    r, g, b = colorsys.hls_to_rgb(t * .85, .62 if dark else .47, .75)
+    return "#{:02x}{:02x}{:02x}".format(int(r * 255), int(g * 255), int(b * 255))
+
+
+def life(cal: Calendar, theme: Theme, tick: float = .32, variant: str = "identity") -> str:
+    cols, step, left = _grid(cal)
+    cell = step - 3
+    generations = cols  # one full sweep of the calendar per loop
+    frames = life_frames(cal, generations)
+    population = [sum(map(sum, f)) for f in frames]
+    dur = generations * tick
+    dark = theme.mode == "dark"
+
+    spark_h = 40
+    top_board = 0  # set after panel
+    H = 52 + PAD + 7 * step + 18 + spark_h + 46
+    svg = Svg(WIDE, H, "My GitHub contribution calendar running as Conway's Game of Life",
+              f"Each active day of the last year seeds a live cell; the calendar is re-streamed one week per "
+              f"generation. Population ranges from {min(population)} to {max(population)} cells over {generations} generations.")
+    svg.use_fonts("sans", "mono", "mono-medium")
+    top_board = panel(svg, theme, "life(calendar)", "conway's game of life · seeded by my last 365 days",
+                      "B3/S23 · torus")
+    svg.style(
+        f".idle{{fill:{theme.levels[0]}}}.c{{opacity:0}}.c.a{{opacity:1}}"
+        f".cur{{fill:{theme.accent3};animation:sweep {dur:.2f}s steps({cols}) infinite}}"
+        f"@keyframes sweep{{to{{transform:translateX({step * cols}px)}}}}"
+        f".base{{stroke:{theme.faint};stroke-width:1.2}}"
+        f".pop{{stroke:url(#pg);stroke-width:2;fill:none;stroke-dasharray:1;"
+        f"animation:draw {dur:.2f}s steps({generations}) infinite}}"
+        "@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}"
+        f".area{{fill:url(#pa)}}.popbg{{stroke:{theme.faint};stroke-width:1.5;fill:none}}"
+        f".head{{fill:{theme.accent3};animation:ride {dur:.2f}s steps({generations}) infinite}}"
+        "@keyframes ride{to{offset-distance:100%}}"
+        f".gen{{fill:{theme.text}}}.lbl{{fill:{theme.muted}}}"
+        f".odo{{animation:odo {dur:.2f}s steps({generations}) infinite}}"
+        f"@keyframes odo{{to{{transform:translateY(-{generations * 16}px)}}}}"
+    )
+    svg.define(
+        f'<linearGradient id="pg" x1="0" x2="1"><stop offset="0" stop-color="{theme.accent}"/>'
+        f'<stop offset="1" stop-color="{theme.accent2}"/></linearGradient>'
+        f'<linearGradient id="pa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{theme.accent}" stop-opacity=".18"/>'
+        f'<stop offset="1" stop-color="{theme.accent}" stop-opacity="0"/></linearGradient>'
+        f'<pattern id="lg" x="{left}" y="{top_board}" width="{step}" height="{step}" patternUnits="userSpaceOnUse">'
+        f'<rect width="{cell}" height="{cell}" rx="2.5" class="idle"/></pattern>'
+    )
+    # Board
+    svg.add(rect(left, top_board, step * cols, step * 7, 0, fill="url(#lg)"))
+    names: dict[str, str] = {}
     cells = []
     for r in range(7):
         for c in range(cols):
-            x, y = left + c * step, top + r * step
             states = [f[r][c] for f in frames]
             if not any(states):
                 continue
             pattern = "".join("1" if s else "0" for s in states)
-            if pattern not in keyframes:
-                stops, prev = [], None
-                for g, s in enumerate(states):
-                    if s != prev:
-                        stops.append(f"{g / generations * 100:.4g}%{{opacity:{1 if s else 0}}}")
-                        prev = s
-                keyframes[pattern] = f"p{len(keyframes)}"
-                svg.style(f"@keyframes {keyframes[pattern]}{{{''.join(stops)}}}"
-                          f".{keyframes[pattern]}{{animation:{keyframes[pattern]} {dur:.1f}s step-end infinite}}")
-            hue = (c / cols) * 0.85
-            light = .62 if dark else .48
-            sat = .78 if dark else .72
-            rr, gg, bb = colorsys.hls_to_rgb(hue, light, sat)
-            color = "#{:02x}{:02x}{:02x}".format(int(rr * 255), int(gg * 255), int(bb * 255))
+            if pattern not in names:
+                names[pattern] = f"k{len(names)}"
+                svg.style(f"@keyframes {names[pattern]}{{{_keyframes(states)}}}"
+                          f".{names[pattern]}{{animation:{names[pattern]} {dur:.2f}s linear infinite}}")
+            t = c / (cols - 1)
+            color = _rainbow(t, dark) if variant == "rainbow" else ramp(theme, t)
             alive0 = " a" if states[0] else ""
-            cells.append(f'<rect x="{fmt(x)}" y="{fmt(y)}" width="{fmt(cell)}" height="{fmt(cell)}" rx="2.5" '
-                         f'fill="{color}" class="c {keyframes[pattern]}{alive0}"/>')
-    svg.define(f'<pattern id="grid" x="{fmt(left)}" y="{fmt(top)}" width="{fmt(step)}" height="{fmt(step)}" '
-               f'patternUnits="userSpaceOnUse"><rect width="{fmt(cell)}" height="{fmt(cell)}" rx="2.5" class="dead"/></pattern>')
-    svg.add(rect(left, top, step * cols, step * 7, 0, fill="url(#grid)"))
+            cells.append(f'<rect x="{left + c * step}" y="{top_board + r * step}" width="{cell}" height="{cell}" '
+                         f'rx="2.5" fill="{color}" class="c {names[pattern]}{alive0}"/>')
     svg.add("".join(cells))
-    # A cursor marks the column being re-streamed.
+    # Streaming cursor above the column being re-injected
+    svg.add(rect(left, top_board - 8, cell, 3, 1.5, class_="cur"))
+
+    # Population sparkline, drawn generation by generation
+    sy = top_board + 7 * step + 18
+    steady = population[1:] or population  # the seed frame is an outlier: scale to the run, clamp the seed
+    lo, hi = min(steady), max(steady)
+    span = (hi - lo) or 1
+    xs = [left + i * (step * cols - cell) / (generations - 1) + cell / 2 for i in range(generations)]
+    ys = [sy + spark_h - 4 - min(1.0, (p - lo) / span) * (spark_h - 8) for p in population]
+    line = "M" + "L".join(f"{fmt(x)} {fmt(y)}" for x, y in zip(xs, ys))
+    svg.add(f'<path class="area" d="{line}L{fmt(xs[-1])} {sy + spark_h}L{fmt(xs[0])} {sy + spark_h}Z"/>')
+    svg.add(f'<line class="base" x1="{left}" y1="{sy + spark_h}" x2="{left + step * cols}" y2="{sy + spark_h}"/>')
+    svg.add(f'<path class="popbg" d="{line}"/>')
+    svg.add(f'<path class="pop" pathLength="1" d="{line}"/>')
+    svg.add(f'<circle class="head" r="3.6" style="offset-path:path(\'{line}\')"/>')
+
+    # Footer: generation odometer + legend
+    fy = H - 20
+    svg.add(text(left, fy, "gen", "mono t12 lbl"))
+    svg.define(f'<clipPath id="oc"><rect x="{left + 30}" y="{fy - 13}" width="40" height="17"/></clipPath>')
+    digits = "".join(f'<text x="{left + 30}" y="{fy + i * 16}" class="mono w5 t13 gen">{i:02d}/{generations}</text>'
+                     for i in range(generations))
+    svg.add(f'<g clip-path="url(#oc)"><g class="odo">{digits}</g></g>')
+    svg.add(text(left + 90, fy, f"population {min(population)}–{max(population)} cells", "mono t12 lbl"))
+    svg.add(text(left + step * cols, fy, "a nod to Rainbow-Game-of-Life · C · OpenMP · MPI", "mono t12 lbl",
+                 text_anchor="end"))
+    return svg.render()
+
+
+# ---------------------------------------------------------------------------
+# Airflow grid view
+# ---------------------------------------------------------------------------
+def _streak_days(cal: Calendar) -> list[Day]:
+    best: list[Day] = []
+    run: list[Day] = []
+    for d in cal.days:
+        run = run + [d] if d.count else []
+        if len(run) > len(best):
+            best = run[:]
+    return best
+
+
+def dag_grid(cal: Calendar, theme: Theme) -> str:
+    cols, step, left = _grid(cal, WIDE)
+    left += 20  # room for row labels
+    step = (WIDE - left - PAD) // cols
+    cell = step - 3
+    totals = cal.weekly_totals()
+    peak = max(totals) or 1
+    best_week = max(range(cols), key=totals.__getitem__)
+    bars_h = 50
+    H = 52 + PAD + 52 + bars_h + 10 + 7 * step + 64
+
+    desc = (f"{cal.total} contributions in the last year, {cal.active_days} active days, longest streak "
+            f"{cal.longest_streak} days, busiest weekday {cal.busiest_weekday}.")
+    svg = Svg(WIDE, H, "Contribution calendar drawn as an Apache Airflow grid view", desc)
+    svg.use_fonts("sans", "sans-semibold", "mono", "mono-medium")
+    y0 = panel(svg, theme, "dag: contributions", "@daily · one run per week",
+               "source: GitHub GraphQL" if cal.source == "github" else "source: sample data")
     svg.style(
-        f".cur{{fill:{theme.text};opacity:.5;animation:sweep {cols * tick:.2f}s steps({cols}) infinite}}"
-        f"@keyframes sweep{{to{{transform:translateX({fmt(step * cols)}px)}}}}"
+        f".kv{{fill:{theme.text}}}.kl{{fill:{theme.muted}}}"
+        f".bar{{fill:{theme.accent};opacity:.55}}.best{{fill:{theme.accent3}}}"
+        f".axis{{stroke:{theme.border}}}"
+        ".run{animation:bf 18s infinite backwards}"
+        "@keyframes bf{0%{opacity:.55}3%{opacity:1}93%{opacity:1}98%,100%{opacity:.55}}"
+        f".live{{fill:none;stroke:{theme.accent3};stroke-width:1.6;animation:pulse 1.4s ease-in-out infinite}}"
+        "@keyframes pulse{50%{opacity:.15}}"
+        f".stk{{fill:none;stroke:{theme.accent3};stroke-width:1.3}}"
     )
-    svg.add(f'<g clip-path="url(#board)"><rect class="cur" x="{fmt(left - 1)}" y="{fmt(top - 8)}" width="{fmt(cell + 2)}" height="3" rx="1.5"/></g>')
-    svg.define(f'<clipPath id="board"><rect x="{left}" y="0" width="{fmt(W - left - right)}" height="{fmt(H)}"/></clipPath>')
+    stats = [(f"{cal.total:,}", "contributions"), (str(cal.active_days), "active days"),
+             (f"{cal.longest_streak}d", "longest streak"), (cal.busiest_weekday[:3], "busiest weekday")]
+    for i, (v, label) in enumerate(stats):
+        sx = left + i * 190
+        svg.add(text(sx, y0 + 18, v, "sans w6 t22 kv"))
+        svg.add(text(sx + len(v) * 13 + 8, y0 + 17, label, "sans t13 kl"))
+
+    bars_top = y0 + 52
+    grid_top = bars_top + bars_h + 10
+    for i, week in enumerate(cal.weeks):
+        gx = left + i * step
+        h = bars_h * math.log1p(totals[i]) / math.log1p(peak) if totals[i] else 1.5
+        cls = "best" if i == best_week else "bar"
+        parts = [rect(gx, bars_top + bars_h - h, cell, h, 1.5, class_=cls)]
+        for day in week:
+            parts.append(rect(gx, grid_top + _row(day) * step, cell, cell, 2.5, fill=theme.levels[day.level]))
+        svg.add(f'<g class="run" style="animation-delay:{i * .04:.2f}s">{"".join(parts)}</g>')
+    bx = left + best_week * step + cell / 2
+    svg.add(text(bx, bars_top - 6, "best week", "mono t12 kl", text_anchor="middle"))
+    # longest streak outline
+    week_of = {d.date: i for i, w in enumerate(cal.weeks) for d in w}
+    for d in _streak_days(cal):
+        svg.add(rect(left + week_of[d.date] * step - 1, grid_top + _row(d) * step - 1, cell + 2, cell + 2, 3, class_="stk"))
+    last = cal.weeks[-1][-1]
+    svg.add(rect(left + (cols - 1) * step - 2, grid_top + _row(last) * step - 2, cell + 4, cell + 4, 4, class_="live"))
+    svg.add(f'<line class="axis" x1="{left}" y1="{bars_top + bars_h + .5}" x2="{left + cols * step}" y2="{bars_top + bars_h + .5}"/>')
+    for row, label in ((1, "mon"), (3, "wed"), (5, "fri")):
+        svg.add(text(left - 8, grid_top + row * step + cell * .8, label, "mono t12 kl", text_anchor="end"))
     for i, m in _month_labels(cal):
-        svg.add(text(left + i * step, top + 7 * step + 18, m, "mono gen"))
-    svg.add(text(W - right, H - 14, "seeded daily from my GitHub calendar", "sans hint", text_anchor="end"))
+        svg.add(text(left + i * step, grid_top + 7 * step + 16, m, "mono t12 kl"))
+    # legend
+    ly = H - 24
+    svg.add(text(left, ly + 10, "no_status", "mono t12 kl"))
+    lx = left + 78
+    for k in range(5):
+        svg.add(rect(lx + k * 16, ly, 11, 11, 2.5, fill=theme.levels[k]))
+    svg.add(text(lx + 86, ly + 10, "success", "mono t12 kl"))
+    svg.add(rect(lx + 160, ly, 11, 11, 2.5, class_="stk"))
+    svg.add(text(lx + 178, ly + 10, "longest streak", "mono t12 kl"))
+    svg.add(text(WIDE - PAD, ly + 10, "column = weekly run · square = daily task", "mono t12 kl", text_anchor="end"))
     return svg.render()

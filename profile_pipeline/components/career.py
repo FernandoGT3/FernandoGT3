@@ -1,156 +1,228 @@
-"""Career as a `git log --graph`, and the ARIES research as an agent diagram."""
+"""Trajectory as `git log --graph --topo-order`, and ARIES as a concept map.
+
+The git graph is topological, never chronological: only the order of commits
+inside one branch carries meaning, so no dates or durations are implied.
+"""
 
 from __future__ import annotations
 
 import hashlib
 import math
 
-from ..svg import MONO, SANS, Svg, esc, fmt, rect, text
+from ..svg import COMPACT, PAD, WIDE, Svg, fmt, panel, pill, rect, text, text_width
 from ..theme import Theme, mix
 
 
-def _hash(message: str) -> str:
+def _sha(message: str) -> str:
     return hashlib.sha1(message.encode()).hexdigest()[:7]
 
 
-def gitgraph(profile: dict, theme: Theme) -> str:
-    """Rows are newest first. Lanes: 0 education, 1 career, 2 research.
+def _wrap(words: str, limit: int) -> list[str]:
+    lines, line = [], ""
+    for w in words.split():
+        if line and len(line) + 1 + len(w) > limit:
+            lines.append(line)
+            line = w
+        else:
+            line = f"{line} {w}".strip()
+    return lines + [line]
 
-    No dates are drawn: only the order of commits within a lane is meaningful.
-    """
-    edu, exp, res = profile["education"], profile["experience"], profile["research"]
-    rows = [
-        (1, "career", f'feat: {exp[-1]["area"]} @ {exp[-1]["company"]}', "HEAD -> career"),
-        (2, "research", f'feat({res["name"].lower()}): LLM multi-agent surveillance of antimicrobial resistance', "research"),
-        (0, "education", f'feat: {edu[-1]["degree"]} — {edu[-1]["school"]} · {edu[-1]["status"]}', "education"),
-        (1, "career", f'feat: {exp[0]["area"]} @ {exp[0]["company"]}', ""),
-        (0, "education", f'feat: {edu[0]["degree"]} — {edu[0]["school"]}', ""),
-        (0, "main", "init: hello, world", ""),
-    ]
-    W, lh, top, lane_w, gx = 900, 40, 62, 22, 34
-    H = top + lh * (len(rows) - 1) + 44
-    svg = Svg(W, H, "Career drawn as a git log graph",
-              "; ".join(m.split(": ", 1)[1] for _, _, m, _ in rows[:-1]))
+
+def _rows(profile: dict) -> tuple[list[dict], dict[str, int]]:
+    branches = {b["branch"]: b for b in profile["path"]}
+    lanes = {"career": 0, "education": 1, "research": 2}
+    order = ["career", "research", "education"]
+    rows = []
+    for name in order:
+        b = branches.get(name)
+        if not b:
+            continue
+        for k, msg in enumerate(b["commits"]):
+            rows.append({"lane": lanes[name], "branch": name, "msg": f"feat({name}): {msg}", "raw": msg,
+                         "ref": ("HEAD -> " + name if name == "career" else name) if k == 0 else ""})
+    rows.append({"lane": 0, "branch": "main", "msg": "init: hello, world", "raw": "init", "ref": ""})
+    return rows, lanes
+
+
+def gitgraph(profile: dict, theme: Theme, compact: bool = False) -> str:
+    rows, lanes = _rows(profile)
+    W = COMPACT if compact else WIDE
+    lh = 84 if compact else 40
+    lane_w = 20
+    gx = PAD + 8
+    msg_x = gx + lane_w * 2 + 26
+    char = 7.8
+    limit = int((W - msg_x - PAD) / char)
+    H = 52 + PAD + 8 + lh * (len(rows) - 1) + (40 if compact else 30) + 22
+    svg = Svg(W, H, "Trajectory drawn as a git log graph (topological order, no dates)",
+              "; ".join(r["raw"] for r in rows[:-1]))
     svg.use_fonts("mono", "mono-medium")
-    colors = [theme.accent, theme.accent2, theme.accent3]
+    y0 = panel(svg, theme, "git log --graph", "" if compact else "--topo-order · order within a branch only, no dates")
+    colors = {"career": theme.accent, "education": theme.accent2, "research": theme.accent3, "main": theme.accent}
     svg.style(
-        f".mono{{font-family:{MONO}}}"
-        f".frame{{fill:{theme.surface};stroke:{theme.border}}}"
-        f".h{{fill:{theme.text};font-size:14px;font-weight:500}}.hint{{fill:{theme.faint};font-size:11.5px}}"
-        f".sha{{fill:{theme.faint};font-size:12.5px}}.msg{{fill:{theme.text};font-size:13px}}"
-        f".ref{{font-size:11px;font-weight:500}}"
+        f".sha{{fill:{theme.muted}}}.msg{{fill:{theme.text}}}"
         ".ln{stroke-width:2.2;fill:none}"
-        f".head{{animation:glow 2.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}}"
-        "@keyframes glow{50%{transform:scale(1.6);opacity:.25}}"
+        f".trav{{offset-rotate:0deg;animation:trav 2.2s ease-in-out infinite;opacity:0}}"
+        "@keyframes trav{0%{offset-distance:0%;opacity:0}10%,85%{opacity:1}100%{offset-distance:100%;opacity:0}}"
+        f".hl{{fill:{theme.accent};opacity:0}}"
+        ".head{animation:glow 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}"
+        "@keyframes glow{50%{transform:scale(1.7);opacity:.2}}"
     )
-    svg.add(rect(.5, .5, W - 1, H - 1, 14, class_="frame"))
-    svg.add(text(24, 34, "git log --graph --oneline", "mono h"))
-    svg.add(text(24 + 25 * 8.4 + 12, 34, "# order within each branch; dates omitted", "mono hint"))
+    ys = [y0 + 8 + i * lh for i in range(len(rows))]
+    lx = [gx + k * lane_w for k in range(3)]
+    n = len(rows)
 
-    ys = [top + 8 + i * lh for i in range(len(rows))]
-    lane_x = [gx + k * lane_w for k in range(3)]
-    root_y = ys[-1]
-    # Lane lines: education from root to its newest commit; career and research fork off.
-    def lane_span(k: int) -> tuple[float, float]:
-        idx = [i for i, r in enumerate(rows) if r[0] == k]
-        return ys[min(idx)], ys[max(idx)]
+    def idx(branch: str) -> list[int]:
+        return [i for i, r in enumerate(rows) if r["branch"] == branch]
 
-    e_top, _ = lane_span(0)
-    svg.add(f'<path class="ln" stroke="{colors[0]}" d="M{lane_x[0]} {fmt(root_y)}V{fmt(e_top)}"/>')
-    c_top, c_bot = lane_span(1)
-    svg.add(f'<path class="ln" stroke="{colors[1]}" d="M{lane_x[0]} {fmt(root_y)}C{lane_x[0]} {fmt(root_y - 22)} {lane_x[1]} {fmt(c_bot + 22)} {lane_x[1]} {fmt(c_bot)}V{fmt(c_top)}"/>')
-    r_top, _ = lane_span(2)
-    fork = ys[2]  # research forks from the Computer Science commit
-    svg.add(f'<path class="ln" stroke="{colors[2]}" d="M{lane_x[0]} {fmt(fork)}C{lane_x[0]} {fmt(fork - 20)} {lane_x[2]} {fmt(r_top + 20)} {lane_x[2]} {fmt(r_top)}"/>')
+    root = ys[-1]
+    paths = []
+    car = idx("career")
+    if car:
+        paths.append(("career", f"M{lx[0]} {fmt(root)}V{fmt(ys[car[0]])}", 0))
+    edu = idx("education")
+    if edu:
+        bot, top = ys[edu[-1]], ys[edu[0]]
+        paths.append(("education", f"M{lx[0]} {fmt(root)}C{lx[0]} {fmt(root - 18)} {lx[1]} {fmt(bot + 18)} {lx[1]} {fmt(bot)}V{fmt(top)}", .3))
+    res = idx("research")
+    if res and edu:
+        fork = ys[edu[0]]
+        top = ys[res[0]]
+        paths.append(("research", f"M{lx[1]} {fmt(fork)}C{lx[1]} {fmt(fork - 18)} {lx[2]} {fmt(top + 18)} {lx[2]} {fmt(top)}", 1.1))
+    for branch, d, dl in paths:
+        svg.add(f'<path class="ln" stroke="{colors[branch]}" d="{d}"/>')
+        svg.add(f'<circle class="trav" r="3" fill="{colors[branch]}" style="offset-path:path(\'{d}\');animation-delay:{dl * 2:.1f}s"/>')
+    # history replay: rows light up from the root to HEAD, then rest
+    step, cycle = .45, n * .45 + 5
+    for i in range(n):
+        a = (n - 1 - i) * step / cycle * 100
+        svg.style(f"@keyframes h{i}{{0%,{a:.1f}%{{opacity:0}}{a + 2:.1f}%{{opacity:.13}}{a + 9:.1f}%,100%{{opacity:0}}}}"
+                  f".h{i}{{animation:h{i} {cycle:.1f}s ease-out infinite}}")
+        svg.add(rect(PAD - 8, ys[i] - lh / 2 + 3, W - 2 * PAD + 16, lh - 6, 6, class_=f"hl h{i}"))
 
-    msg_x = lane_x[2] + 36
-    for i, (lane, _, message, ref) in enumerate(rows):
-        y, x = ys[i], lane_x[lane]
-        col = colors[lane]
+    for i, r in enumerate(rows):
+        y, x = ys[i], lx[r["lane"]]
+        col = colors[r["branch"]]
+        parts = []
         if i == 0:
-            svg.add(f'<circle class="head" cx="{x}" cy="{fmt(y)}" r="6" fill="{col}"/>')
-        svg.add(f'<circle cx="{x}" cy="{fmt(y)}" r="5.5" fill="{theme.surface}" stroke="{col}" stroke-width="2.4"/>')
-        svg.add(text(msg_x, y + 4.5, _hash(message), "mono sha"))
+            parts.append(f'<circle class="head" cx="{x}" cy="{fmt(y)}" r="6" fill="{col}"/>')
+        parts.append(f'<circle cx="{x}" cy="{fmt(y)}" r="5.5" fill="{theme.surface}" stroke="{col}" stroke-width="2.4"/>')
+        parts.append(text(msg_x, y + 4.5, _sha(r["msg"]), "mono t13 sha"))
         mx = msg_x + 70
-        if ref:
-            w = len(ref) * 6.9 + 14
-            svg.add(rect(mx, y - 10, w, 20, 10, fill=mix(theme.surface, col, .14), stroke=col, stroke_opacity=".55"))
-            svg.add(text(mx + w / 2, y + 4, ref, "mono ref", text_anchor="middle", fill=col))
+        if r["ref"]:
+            markup, w = pill(mx, y, r["ref"], theme, col, 12)
+            parts.append(markup)
             mx += w + 10
-        svg.add(text(mx, y + 4.5, message, "mono msg"))
+        if compact:
+            for k, line in enumerate(_wrap(r["msg"], limit)[:3]):
+                parts.append(text(msg_x, y + 26 + 19 * k, line, "mono t13 msg"))
+        else:
+            parts.append(text(mx, y + 4.5, r["msg"], "mono t13 msg"))
+        svg.add("".join(parts))
     return svg.render()
 
 
-def aries(profile: dict, theme: Theme) -> str:
-    res = profile["research"]
-    W, H = 900, 300
-    svg = Svg(W, H, f'{res["name"]} research overview', res["summary"] + ". " + ", ".join(res["pillars"]) + ".")
+def gitgraph_compact(profile: dict, theme: Theme) -> str:
+    return gitgraph(profile, theme, compact=True)
+
+
+# ---------------------------------------------------------------------------
+# ARIES — conceptual overview
+# ---------------------------------------------------------------------------
+def _aries_styles(svg: Svg, theme: Theme) -> None:
     svg.use_fonts("sans", "sans-medium", "mono", "mono-medium")
-    dark = theme.mode == "dark"
     svg.style(
-        f".sans{{font-family:{SANS}}}.mono{{font-family:{MONO}}}"
-        f".frame{{fill:{theme.surface};stroke:{theme.border}}}"
-        f".h{{fill:{theme.text};font-size:14px;font-weight:500}}.hint{{fill:{theme.faint};font-size:11.5px}}"
-        f".box{{fill:{theme.bg if dark else theme.surface};stroke:{theme.border}}}"
-        f".lbl{{fill:{theme.text};font-size:12.5px;font-weight:500}}.sub{{fill:{theme.muted};font-size:11px}}"
-        f".w{{stroke:{theme.faint};stroke-width:1.2;opacity:.7}}"
-        f".ag{{fill:{theme.surface};stroke:{theme.accent2};stroke-width:1.6}}"
-        f".orc{{fill:{theme.accent2}}}"
-        f".talk{{stroke:{theme.accent2};stroke-width:1.4;stroke-dasharray:3 9;animation:t 1.2s linear infinite}}"
-        "@keyframes t{to{stroke-dashoffset:-12}}"
-        f".pkt{{fill:{theme.accent};animation:mv 3s ease-in-out infinite;opacity:0}}"
+        f".ink{{fill:{theme.text}}}.mut{{fill:{theme.muted}}}"
+        f".card{{fill:{theme.raised};stroke:{theme.border}}}"
+        f".w{{stroke:{theme.faint};stroke-width:1.4}}"
+        f".src{{fill:none;stroke:{theme.accent};stroke-width:1.5}}"
+        f".ag{{fill:{theme.raised};stroke:{theme.accent2};stroke-width:1.6}}.orc{{fill:{theme.accent2}}}"
+        f".talk{{stroke:{theme.accent2};stroke-width:1.3;stroke-dasharray:2 6;animation:talk 1.2s linear infinite}}"
+        "@keyframes talk{to{stroke-dashoffset:-8}}"
+        f".pkt{{fill:{theme.accent};animation:mv 3.2s ease-in-out infinite;opacity:0}}"
         "@keyframes mv{0%{offset-distance:0%;opacity:0}15%,85%{opacity:1}100%{offset-distance:100%;opacity:0}}"
-        f".pill{{fill:{mix(theme.surface, theme.accent, .1)};stroke:{theme.border}}}.pt{{fill:{theme.muted};font-size:10.5px}}"
-        f".oh{{fill:none;stroke-width:1.6}}"
+        f".loop{{stroke:{theme.accent3};stroke-width:1.4;stroke-dasharray:4 4;fill:none;animation:talk 1.6s linear infinite}}"
+        f".layer{{fill:{mix(theme.surface, theme.bg, .5)};stroke:{theme.border}}}"
     )
-    svg.add(rect(.5, .5, W - 1, H - 1, 14, class_="frame"))
-    svg.add(text(24, 34, f'research/{res["name"].lower()}', "mono h"))
-    svg.add(text(24 + (9 + len(res["name"])) * 8.4 + 12, 34, "# One Health · antimicrobial resistance surveillance", "mono hint"))
 
-    cy = 135
-    # Sources
-    for i, (name, sub) in enumerate([("multi-source", "data acquisition"), ("processing", "& normalization")]):
-        x = 24 + i * 150
-        svg.add(rect(x, cy - 32, 132, 64, 10, class_="box"))
-        svg.add(text(x + 66, cy - 4, name, "sans lbl", text_anchor="middle"))
-        svg.add(text(x + 66, cy + 14, sub, "sans sub", text_anchor="middle"))
-    # Agents
-    ax, ar = 470, 62
-    agents = []
-    for k in range(5):
-        a = -math.pi / 2 + k * 2 * math.pi / 5
-        agents.append((ax + ar * math.cos(a) * 1.25, cy + ar * math.sin(a)))
-    for i, (x, y) in enumerate(agents):
-        svg.add(f'<line class="talk" x1="{ax}" y1="{cy}" x2="{fmt(x)}" y2="{fmt(y)}" style="animation-delay:-{i * .25:.2f}s"/>')
-    for x, y in agents:
-        svg.add(f'<circle class="ag" cx="{fmt(x)}" cy="{fmt(y)}" r="11"/>')
-    svg.add(f'<circle class="orc" cx="{ax}" cy="{cy}" r="16"/>')
-    svg.add(text(ax, cy + 4, "LLM", "mono sub", text_anchor="middle", fill=theme.surface))
-    svg.add(text(ax, cy + ar + 34, "multi-agent orchestration", "sans lbl", text_anchor="middle"))
-    # Output: One Health triad
-    ox, oy = 720, cy - 6
-    triad = [("human", theme.accent), ("animal", theme.accent2), ("environment", theme.accent3)]
-    for i, (name, col) in enumerate(triad):
+
+def _sources(svg: Svg, theme: Theme, cx: float, cy: float) -> None:
+    # document, database, globe: "heterogeneous sources", nothing specific
+    svg.add(f'<path class="src" d="M{fmt(cx - 46)} {fmt(cy - 14)}h14l6 6v22h-20z M{fmt(cx - 42)} {fmt(cy - 2)}h12M{fmt(cx - 42)} {fmt(cy + 4)}h12"/>')
+    svg.add(f'<ellipse class="src" cx="{fmt(cx)}" cy="{fmt(cy - 10)}" rx="11" ry="4"/>'
+            f'<path class="src" d="M{fmt(cx - 11)} {fmt(cy - 10)}v20c0 5 22 5 22 0v-20M{fmt(cx - 11)} {fmt(cy)}c0 5 22 5 22 0"/>')
+    svg.add(f'<circle class="src" cx="{fmt(cx + 42)}" cy="{fmt(cy)}" r="13"/>'
+            f'<path class="src" d="M{fmt(cx + 29)} {fmt(cy)}h26M{fmt(cx + 42)} {fmt(cy - 13)}c-8 8-8 18 0 26c8-8 8-18 0-26"/>')
+
+
+def _agents(svg: Svg, theme: Theme, cx: float, cy: float) -> None:
+    pts = [(cx + 46 * math.cos(-math.pi / 2 + k * 2 * math.pi / 5), cy + 30 * math.sin(-math.pi / 2 + k * 2 * math.pi / 5))
+           for k in range(5)]
+    for i, (x, y) in enumerate(pts):
+        svg.add(f'<line class="talk" x1="{fmt(cx)}" y1="{fmt(cy)}" x2="{fmt(x)}" y2="{fmt(y)}" style="animation-delay:-{i * .25:.2f}s"/>')
+    for x, y in pts:
+        svg.add(f'<circle class="ag" cx="{fmt(x)}" cy="{fmt(y)}" r="8"/>')
+    svg.add(f'<circle class="orc" cx="{fmt(cx)}" cy="{fmt(cy)}" r="12"/>')
+
+
+def _triad(svg: Svg, theme: Theme, cx: float, cy: float) -> None:
+    for i, col in enumerate((theme.accent, theme.accent2, theme.accent3)):
         a = -math.pi / 2 + i * 2 * math.pi / 3
-        x, y = ox + 26 * math.cos(a), oy + 26 * math.sin(a)
-        svg.add(f'<circle class="oh" cx="{fmt(x)}" cy="{fmt(y)}" r="30" stroke="{col}" opacity=".85"/>')
-    svg.add(text(ox, oy + 80, "surveillance signals", "sans lbl", text_anchor="middle"))
-    label_pos = [(ox, oy - 66, "middle"), (ox + 66, oy + 40, "start"), (ox - 66, oy + 40, "end")]
-    for (name, col), (lx, ly, anchor) in zip(triad, label_pos):
-        svg.add(text(lx, ly, name, "mono sub", text_anchor=anchor, fill=col))
-    # Wires + packets
-    paths = [f"M156 {cy}H174", f"M306 {cy}C350 {cy} 380 {cy} {ax - 80} {cy}",
-             f"M{ax + 80} {cy}C{ax + 120} {cy} 640 {cy} {ox - 58} {cy}"]
-    for i, d in enumerate(paths):
-        svg.add(f'<path class="w" d="{d}"/>')
-        if i:
-            svg.add(f'<circle class="pkt" r="3" style="offset-path:path(\'{d}\');animation-delay:{i * .9:.1f}s"/>')
-    # Pillars
-    widths = [len(p) * 6.1 + 20 for p in res["pillars"]]
-    gap = 8
-    x = (W - sum(widths) - gap * (len(widths) - 1)) / 2
-    for p, w in zip(res["pillars"], widths):
-        svg.add(rect(x, H - 44, w, 24, 12, class_="pill"))
-        svg.add(text(x + w / 2, H - 28, p, "sans pt", text_anchor="middle"))
-        x += w + gap
+        svg.add(f'<circle cx="{fmt(cx + 15 * math.cos(a))}" cy="{fmt(cy + 15 * math.sin(a))}" r="19" stroke="{col}" stroke-width="1.6"/>')
+
+
+def aries(profile: dict, theme: Theme, compact: bool = False) -> str:
+    res = profile["research"]
+    W = COMPACT if compact else WIDE
+    names = res["stages"]
+    subs = ["documents · databases · web", "orchestrated LLM agents", "human · animal · environment"]
+    svg = Svg(W, 1000, f'{res["name"]} research, conceptual overview',
+              res["summary"] + " Flow: " + " → ".join(names) + ". Layers: " + ", ".join(res["layers"]) + ".")
+    _aries_styles(svg, theme)
+    y0 = panel(svg, theme, f'research/{res["name"].lower()}', "conceptual overview", "" if compact else "One Health")
+    draw = (_sources, _agents, _triad)
+    if compact:
+        cw, ch = W - 2 * PAD, 108
+        ys = [y0 + i * (ch + 30) for i in range(3)]
+        for i in range(3):
+            svg.add(rect(PAD, ys[i], cw, ch, 10, class_="card"))
+            draw[i](svg, theme, PAD + 80, ys[i] + ch / 2)
+            svg.add(text(PAD + 170, ys[i] + ch / 2 - 4, names[i], "sans w5 t15 ink"))
+            svg.add(text(PAD + 170, ys[i] + ch / 2 + 16, subs[i], "mono t12 mut"))
+            if i < 2:
+                d = f"M{W / 2} {fmt(ys[i] + ch + 2)}V{fmt(ys[i + 1] - 2)}"
+                svg.add(f'<path class="w" d="{d}"/><circle class="pkt" r="3" style="offset-path:path(\'{d}\');animation-delay:{i * .8}s"/>')
+        y = ys[-1] + ch + 16
+    else:
+        cw, ch, gap = 236, 150, 46
+        xs = [PAD + i * (cw + gap) for i in range(3)]
+        for i in range(3):
+            svg.add(rect(xs[i], y0, cw, ch, 10, class_="card"))
+            draw[i](svg, theme, xs[i] + cw / 2, y0 + 54)
+            svg.add(text(xs[i] + cw / 2, y0 + 112, names[i], "sans w5 t15 ink", text_anchor="middle"))
+            svg.add(text(xs[i] + cw / 2, y0 + 132, subs[i], "mono t12 mut", text_anchor="middle"))
+            if i < 2:
+                d = f"M{fmt(xs[i] + cw + 4)} {fmt(y0 + ch / 2)}H{fmt(xs[i + 1] - 4)}"
+                svg.add(f'<path class="w" d="{d}"/><circle class="pkt" r="3" style="offset-path:path(\'{d}\');animation-delay:{i * .8}s"/>')
+        # evaluation feedback loop: surveillance -> agents
+        lx1, lx2 = xs[2] + cw / 2, xs[1] + cw / 2
+        loop = f"M{fmt(lx1)} {fmt(y0 + ch + 2)}C{fmt(lx1)} {fmt(y0 + ch + 30)} {fmt(lx2)} {fmt(y0 + ch + 30)} {fmt(lx2)} {fmt(y0 + ch + 2)}"
+        svg.add(f'<path class="loop" d="{loop}"/>')
+        svg.add(text((lx1 + lx2) / 2, y0 + ch + 44, "evaluation loop", "mono t12 mut", text_anchor="middle"))
+        y = y0 + ch + 66
+    # platform layer
+    svg.add(text(PAD, y + 4, "layers", "mono w5 t13", fill=theme.accent))
+    x, ly = PAD + 64, y
+    for layer in res["layers"]:
+        w = text_width(layer, 12, True) + 18
+        if x + w > W - PAD:
+            x, ly = PAD + 64, ly + 30
+        markup, w = pill(x, ly, layer, theme, theme.muted, 12)
+        svg.add(markup)
+        x += w + 8
+    svg.height = ly + 30
     return svg.render()
+
+
+def aries_compact(profile: dict, theme: Theme) -> str:
+    return aries(profile, theme, compact=True)

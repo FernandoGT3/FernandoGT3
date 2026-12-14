@@ -163,3 +163,14 @@ def parse_calendar(body: dict) -> Calendar:
             pairs.append((date.fromisoformat(d["date"]), int(d["contributionCount"])))
             levels.append(_LEVELS.get(d.get("contributionLevel", "NONE"), 0))
     return Calendar(_to_weeks(pairs, levels), "github")
+
+
+def calendar_to_json(cal: Calendar) -> dict:
+    return {"source": cal.source,
+            "days": [[d.date.isoformat(), d.count, d.level] for d in cal.days]}
+
+
+def calendar_from_json(data: dict) -> Calendar:
+    pairs = [(date.fromisoformat(d), int(c)) for d, c, _ in data["days"]]
+    levels = [int(lv) for _, _, lv in data["days"]]
+    return Calendar(_to_weeks(pairs, levels), data.get("source", "github") + "-cache")

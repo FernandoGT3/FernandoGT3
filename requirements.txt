@@ -1,0 +1,4 @@
+# Runtime dependencies of profile_pipeline (font subsetting to WOFF2).
+# Everything else is the Python standard library.
+fonttools==4.69.1
+brotli==1.2.1

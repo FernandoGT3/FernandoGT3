@@ -1,91 +1,68 @@
-"""Colour palettes. Each identity ships a light and a dark variant.
+"""Design tokens: one identity, two modes.
 
-GitHub picks the variant through <picture>/prefers-color-scheme, so every
-component is rendered once per palette. Text colours keep a contrast ratio of
-at least 4.5:1 against `bg` and `surface` (checked in tests/test_theme.py).
+The identity is "graph": cool cyan (data) and violet (AI) over GitHub's own
+neutrals, with amber reserved for a single highlight per component (HEAD,
+best week, the running task). GitHub chooses the mode through
+<picture>/prefers-color-scheme, so every component is rendered once per mode.
+
+Rules enforced by tests/test_theme.py:
+* `text` and `muted` keep >= 4.5:1 contrast on `bg`, `surface` and `raised`.
+* `faint` is for decoration only (dots, rules, idle cells), never for words.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
 class Theme:
-    name: str
     mode: str  # "light" | "dark"
-    bg: str
-    surface: str
+    bg: str  # GitHub page background
+    surface: str  # panel fill
+    raised: str  # chips and cards inside a panel
     border: str
     text: str
     muted: str
     faint: str
-    accent: str
-    accent2: str
-    accent3: str
-    # Five contribution levels: 0 (none) .. 4 (busiest).
-    levels: tuple[str, str, str, str, str] = field(default=("#eee", "#ccc", "#999", "#666", "#333"))
+    accent: str  # cyan: data
+    accent2: str  # violet: AI
+    accent3: str  # amber: the one highlight
+    levels: tuple[str, str, str, str, str]  # contribution ramp, 0 = none
+
+    name: str = "graph"
 
     @property
     def slug(self) -> str:
-        return f"{self.name}-{self.mode}"
+        return self.mode
 
 
-EDITORIAL_LIGHT = Theme(
-    "editorial", "light",
-    bg="#ffffff", surface="#f6f8fa", border="#d1d9e0",
-    text="#1f2328", muted="#59636e", faint="#818b98",
-    accent="#4338ca", accent2="#0e7490", accent3="#b45309",
-    levels=("#eef0f3", "#c7d2fe", "#a5b4fc", "#6366f1", "#4338ca"),
-)
-EDITORIAL_DARK = Theme(
-    "editorial", "dark",
-    bg="#0d1117", surface="#151b23", border="#3d444d",
-    text="#f0f6fc", muted="#9198a1", faint="#656c76",
-    accent="#a5b4fc", accent2="#67e8f9", accent3="#fcd34d",
-    levels=("#1c2129", "#312e81", "#4338ca", "#6366f1", "#a5b4fc"),
-)
-
-DATA_LIGHT = Theme(
-    "data", "light",
-    bg="#f8fafc", surface="#ffffff", border="#e2e8f0",
-    text="#0f172a", muted="#475569", faint="#94a3b8",
+LIGHT = Theme(
+    mode="light",
+    bg="#ffffff", surface="#f6f8fa", raised="#ffffff", border="#d8dee6",
+    text="#1f2328", muted="#57606a", faint="#b6bfca",
     accent="#0e7490", accent2="#6d28d9", accent3="#b45309",
-    levels=("#e2e8f0", "#a7f3d0", "#34d399", "#059669", "#065f46"),
+    levels=("#e6ebf0", "#a5f3fc", "#22d3ee", "#0891b2", "#155e75"),
 )
-DATA_DARK = Theme(
-    "data", "dark",
-    bg="#0b1120", surface="#0f172a", border="#1e293b",
-    text="#e2e8f0", muted="#94a3b8", faint="#64748b",
+
+DARK = Theme(
+    mode="dark",
+    bg="#0d1117", surface="#0f1622", raised="#141d2b", border="#243042",
+    text="#e6edf3", muted="#9ba7b4", faint="#3a4658",
     accent="#22d3ee", accent2="#a78bfa", accent3="#fbbf24",
-    levels=("#1e293b", "#064e3b", "#047857", "#10b981", "#6ee7b7"),
+    levels=("#172030", "#0c4a5a", "#0e7490", "#06b6d4", "#67e8f9"),
 )
 
-CREATIVE_LIGHT = Theme(
-    "creative", "light",
-    bg="#fffbf5", surface="#ffffff", border="#e7e5e4",
-    text="#1c1917", muted="#57534e", faint="#a8a29e",
-    accent="#be185d", accent2="#0e7490", accent3="#4d7c0f",
-    levels=("#f5f5f4", "#fbcfe8", "#f472b6", "#db2777", "#9d174d"),
-)
-CREATIVE_DARK = Theme(
-    "creative", "dark",
-    bg="#09090b", surface="#111114", border="#27272a",
-    text="#fafafa", muted="#a1a1aa", faint="#52525b",
-    accent="#f472b6", accent2="#67e8f9", accent3="#a3e635",
-    levels=("#18181b", "#500724", "#9d174d", "#db2777", "#f9a8d4"),
-)
-
-PALETTES: dict[str, tuple[Theme, Theme]] = {
-    "editorial": (EDITORIAL_LIGHT, EDITORIAL_DARK),
-    "data": (DATA_LIGHT, DATA_DARK),
-    "creative": (CREATIVE_LIGHT, CREATIVE_DARK),
-}
+THEMES: tuple[Theme, Theme] = (LIGHT, DARK)
 
 
 def hex_to_rgb(value: str) -> tuple[float, float, float]:
     value = value.lstrip("#")
     return tuple(int(value[i:i + 2], 16) / 255 for i in (0, 2, 4))  # type: ignore[return-value]
+
+
+def rgb_to_hex(r: float, g: float, b: float) -> str:
+    return "#{:02x}{:02x}{:02x}".format(*(max(0, min(255, round(c * 255))) for c in (r, g, b)))
 
 
 def luminance(value: str) -> float:
@@ -105,8 +82,9 @@ def mix(a: str, b: str, t: float) -> str:
     """Linear blend of two hex colours (t=0 -> a, t=1 -> b)."""
     ra, ga, ba = hex_to_rgb(a)
     rb, gb, bb = hex_to_rgb(b)
-    return "#{:02x}{:02x}{:02x}".format(
-        round((ra + (rb - ra) * t) * 255),
-        round((ga + (gb - ga) * t) * 255),
-        round((ba + (bb - ba) * t) * 255),
-    )
+    return rgb_to_hex(ra + (rb - ra) * t, ga + (gb - ga) * t, ba + (bb - ba) * t)
+
+
+def ramp(theme: Theme, t: float) -> str:
+    """Identity gradient used along time: cyan (data) -> violet (AI)."""
+    return mix(theme.accent, theme.accent2, max(0.0, min(1.0, t)))

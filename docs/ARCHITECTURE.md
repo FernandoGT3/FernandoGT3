@@ -12,7 +12,7 @@ flowchart LR
   gql[GitHub GraphQL<br/>contribution calendar] --> extract
   cache[(calendar.json<br/>previous run)] -. fallback .-> extract
   extract --> validate --> transform["transform<br/>Conway's Life · stats"]
-  transform --> render["render<br/>SVG × light/dark × wide/compact"]
+  transform --> render["render<br/>SVG × light/dark"]
   render --> test --> publish[(output branch)]
   snk[Platane/snk] --> publish
   publish --> readme[README.md on main<br/>references output/*.svg]
@@ -29,11 +29,10 @@ flowchart LR
 | `profile_pipeline/svg.py` | SVG builder, shared panel chrome, type scale, font subsetting |
 | `profile_pipeline/components/` | One module per component (below) |
 | `profile_pipeline/build.py` | Orchestration and CLI; writes `dist/`, `calendar.json`, `manifest.json` |
-| `profile_pipeline/readme.py` | Generates `README.md` and `preview/README.md` (one `<picture>` per image) |
+| `profile_pipeline/readme.py` | Generates `README.md` (one `<picture>` per image); `--branch` targets another image branch for previews |
 | `requirements.in` / `requirements.txt` | Direct dependencies / lock file with versions and SHA-256 hashes (`pip-compile --generate-hashes`) |
 | `assets/fonts/` | Inter and JetBrains Mono, pre-subset to Latin (licenses included) |
 | `tests/` | Unit, accessibility, safety, budget, README and workflow tests |
-| `preview/README.md` | *Optional, temporary.* The same page pointing at `output-preview`, to validate a branch on GitHub before merging; deleted at merge time and regenerated when needed |
 
 ## Composition
 
@@ -87,8 +86,8 @@ What did not work on GitHub (kept here so nobody tries again):
    rewrites the `media` of theme sources wholesale, so the width condition
    was lost and the compact layout appeared on desktop.
 
-The compact layouts are still generated (`*-compact-*.svg`) but not
-referenced. Phones show the wide images scaled down; all prose is Markdown
+The compact layouts remain in the code (and in the tests) but are no longer
+generated or published. Phones show the wide images scaled down; all prose is Markdown
 text, so the essential information stays readable. Tests forbid any `media`
 other than the theme query.
 
@@ -103,8 +102,8 @@ other than the theme query.
 * No scripts, event handlers or external resources. Fonts are subset and
   embedded; icons are inline paths (simple-icons, CC0).
 * Budgets: 120 kB per file (260 kB for Life). Measured with the real calendar,
-  the README loads ≈ 240 kB of SVG on desktop (one variant per image),
-  ≈ 180 kB on phones, ≈ 0.4 MB including the collapsed section.
+  the README loads ≈ 235 kB of SVG on any screen (one variant per image; the
+  largest file is Life, ≈ 95 kB), ≈ 350 kB with the collapsed section open.
 
 ## Running locally
 
@@ -122,18 +121,24 @@ With `GITHUB_TOKEN` (or `GH_TOKEN`) set, `--data github` uses the real calendar.
 
 | Workflow | Trigger | Permissions | Does |
 |:--|:--|:--|:--|
-| `profile.yml` | daily 06:17 UTC, manual, push to `main` or `claude/**` touching the pipeline | `build`: read only · `publish`: `contents: write` | **build**: test → build with the real calendar → snake → check → upload artifact. **publish**: download artifact → force-push an orphan commit to `output` (main) or `output-preview` (feature branches) |
+| `profile.yml` | daily 06:17 UTC, manual, push to `main` or `claude/**` touching the pipeline | `build`: read only · `publish`: `contents: write` | **build**: test → build with the real calendar → snake → check → upload artifact. **publish** (only on `main` or a manual run): download artifact → force-push an orphan commit to `output` (main) or `output-preview` (manual run on another branch) |
 | `ci.yml` | every push and pull request | `contents: read` | tests; both READMEs in sync with `profile.toml` |
 | Dependabot | monthly | — | updates pinned actions and the hashed Python lock file |
 
 * **Orphan branches, force-pushed.** Generated files never land on `main` and
   never accumulate history.
-* **Failure handling.** If GraphQL fails, the previous `calendar.json` from the
-  target branch is reused; a calendar shorter than 300 days fails the run
-  instead of publishing an empty board (the old snake failed silently for
-  months). Every SVG is parsed before publishing.
+* **Failure handling.** Every calendar, live or cached, is validated before
+  use (`validate_calendar`): at least 300 consecutive days with no gaps or
+  duplicates, Sunday-first weeks, counts ≥ 0, levels 0–4 with level 0 exactly
+  for empty days, a plausible private count, and freshness (≤ 3 days old live,
+  ≤ 14 days from the cache). If the live call fails or is invalid, the
+  previous `calendar.json` from `output` is used and labelled "cached GraphQL"
+  in the Airflow grid and "cache" in the colophon; if that is invalid too, the
+  run fails and `output` keeps the last good build. Every SVG is parsed before
+  publishing.
 * **Security.** Actions pinned to full commit SHAs; only `GITHUB_TOKEN`, no
-  personal tokens. Python dependencies and the third-party snake action run
+  personal tokens; checkouts do not persist credentials; every `run` step uses
+  `bash -eo pipefail`. Python dependencies and the third-party snake action run
   in the read-only `build` job; the `publish` job has write access but no
   checkout and no third-party code, and its only write is the generated
   branch. No `pull_request_target`, no untrusted input in shell commands.
@@ -153,12 +158,11 @@ counted.
 
 ### Validating a branch before merging
 
-`schedule` and `workflow_dispatch` only run from the default branch. On a
-`claude/**` branch, the push trigger builds with real data and publishes
-`output-preview`. To see the page on GitHub, generate a preview README
-(`python -m profile_pipeline readme --branch output-preview --path preview/README.md`),
-push, open it on the branch, and delete `preview/` before merging. Checklist:
-[VALIDATION.md](VALIDATION.md). Release and rollback: [RELEASE.md](RELEASE.md).
+Pushing a `claude/**` branch builds everything with real data and uploads it
+as the `profile-dist` artifact of the run; nothing is published. For a visual
+check on GitHub, run **profile** manually on the branch (publishes
+`output-preview`) and follow [RELEASE.md](RELEASE.md). Checklist:
+[VALIDATION.md](VALIDATION.md).
 
 ## Maintenance
 
@@ -187,20 +191,24 @@ push, open it on the branch, and delete `preview/` before merging. Checklist:
 
 ## Validation results (December 2026)
 
-* 34 unit tests (contrast, safety, first frame, minimum type size, size and
-  page-weight budgets, Life rules, schema, cache, private count, README sync,
-  one image per picture, pinned actions and dependencies, least privilege).
-* `actionlint` clean. Branch builds green; real calendar: 366 days, 554
-  contributions, 526 of them private and anonymized.
-* GitHub's own Markdown renderer keeps the `<picture>` sources, `<details>` and the heading anchors; it strips
-  `loading="lazy"`.
-* Weight with real data: one variant per image, about 240 kB of SVG on
-  desktop and 180 kB on phones, about 0.4 MB including the collapsed section.
+* 43 unit tests: contrast, safety (no scripts or external resources), complete
+  first frame, minimum type size, size and page-weight budgets, Life rules,
+  schema, calendar validation and cache fallback (labels included), README
+  sync, one image per `<picture>`, compact layouts still valid, pinned
+  actions, hash-pinned dependencies, least privilege, `pipefail`, no persisted
+  credentials, no publishing from branch pushes.
+* `actionlint` clean. Production builds green; real calendar: 366 days,
+  about 560 contributions, most of them private and anonymized.
+* GitHub's Markdown renderer (API and profile page) shows one image per
+  `<picture>`, the `<details>` section and the heading anchors.
+* Weight with real data: ≈ 235 kB of SVG, ≈ 350 kB with the details open.
 
 ## Known limitations
 
-* On phones the wide images are scaled down (compact layouts cannot be served
-  reliably on the profile page); prose stays native text.
+* On phones the wide images are scaled down to the screen width (compact
+  layouts cannot be served reliably on the profile page): small labels inside
+  the toolbox, trajectory and ARIES panels become hard to read below ~400 px;
+  the prose, project descriptions and alt texts stay native and readable.
 * Where GitHub does not rewrite `prefers-color-scheme`, images follow the OS
   theme rather than the theme chosen on GitHub (each panel stays legible).
 * GitHub's image cache can delay the daily update by a few hours.

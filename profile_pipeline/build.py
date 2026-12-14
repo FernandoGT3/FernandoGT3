@@ -4,7 +4,7 @@
     python -m profile_pipeline --data github --out dist \\
         --cache dist/calendar.json                               # in GitHub Actions
 
-Output names: <component>-<light|dark>.svg and <component>-compact-<light|dark>.svg,
+Output names: <component>-<light|dark>.svg,
 plus calendar.json (cache for the next run) and manifest.json.
 """
 
@@ -21,7 +21,8 @@ from pathlib import Path
 from typing import Callable
 
 from .components import calendars, career, hero, links, story, toolbox
-from .data import Calendar, calendar_from_json, calendar_to_json, fetch_calendar, load_profile, sample_calendar
+from .data import (Calendar, calendar_from_json, calendar_to_json, fetch_calendar, load_profile,
+                   sample_calendar, validate_calendar)
 from .schema import validate
 from .theme import THEMES, Theme
 
@@ -34,15 +35,10 @@ class Spec:
 
 SPECS: list[Spec] = [
     Spec("hero", lambda p, c, t: hero.hero(p, t)),
-    Spec("hero-compact", lambda p, c, t: hero.hero_compact(p, t)),
     Spec("toolbox", lambda p, c, t: toolbox.toolbox(p, t)),
-    Spec("toolbox-compact", lambda p, c, t: toolbox.toolbox_compact(p, t)),
     Spec("path", lambda p, c, t: career.gitgraph(p, t)),
-    Spec("path-compact", lambda p, c, t: career.gitgraph_compact(p, t)),
     Spec("aries", lambda p, c, t: career.aries(p, t)),
-    Spec("aries-compact", lambda p, c, t: career.aries_compact(p, t)),
     Spec("life", lambda p, c, t: calendars.life(c, t)),
-    Spec("life-compact", lambda p, c, t: calendars.life(c, t, compact=True)),
     Spec("life-rainbow", lambda p, c, t: calendars.life(c, t, variant="rainbow")),
     Spec("dag", lambda p, c, t: calendars.dag_grid(c, t)),
     Spec("linkedin", lambda p, c, t: links.linkedin(p, t)),
@@ -51,22 +47,22 @@ SPECS: list[Spec] = [
     for i, s in enumerate(story.STAGES, 1)
 ]
 
-MIN_DAYS = 300  # a broken calendar must fail loudly, never publish an empty board
+MAX_CACHE_AGE = 14  # days; an older fallback is worse than a failed (visible) run
 
 
 def get_calendar(mode: str, login: str, cache: Path | None) -> Calendar:
+    """Live calendar, validated; on any failure the previous run's calendar,
+    validated as well. Never publishes an unvalidated calendar."""
     if mode == "sample":
         return sample_calendar()
     try:
-        cal = fetch_calendar(login)
-    except Exception as exc:  # network, auth or API change
-        if cache and cache.exists():
-            print(f"warning: GraphQL failed ({exc}); using cached calendar", file=sys.stderr)
-            return calendar_from_json(json.loads(cache.read_text(encoding="utf-8")))
-        raise
-    if len(cal.days) < MIN_DAYS:
-        raise RuntimeError(f"calendar has only {len(cal.days)} days; refusing to publish")
-    return cal
+        return validate_calendar(fetch_calendar(login))
+    except Exception as exc:  # network, auth, API change or invalid data
+        if not (cache and cache.exists()):
+            raise
+        print(f"warning: live calendar unavailable ({exc}); using the cached one", file=sys.stderr)
+        cached = calendar_from_json(json.loads(cache.read_text(encoding="utf-8")))
+        return validate_calendar(cached, max_age_days=MAX_CACHE_AGE)
 
 
 def _write(path: Path, content: str) -> None:
@@ -83,15 +79,14 @@ def build(profile: dict, calendar: Calendar, out: Path, meta: dict | None = None
             _write(path, spec.render(profile, calendar, theme))
             written.append(path)
     meta = dict(meta or {})
-    kinds = {s.name.replace("-compact", "").split("-")[0] for s in SPECS} | {"colophon", "snake"}
+    kinds = {s.name.split("-")[0] for s in SPECS} | {"colophon", "snake"}
     meta.setdefault("components", len(kinds))
-    meta.setdefault("svgs", len(written) + 4 + 2)  # + colophon variants + snake
-    meta.setdefault("source", "GraphQL" if calendar.source == "github" else "sample")
-    for compact in (False, True):
-        for theme in THEMES:
-            path = out / f"colophon{'-compact' if compact else ''}-{theme.mode}.svg"
-            _write(path, story.colophon(meta, theme, compact))
-            written.append(path)
+    meta.setdefault("svgs", len(written) + 2 + 2)  # + colophon (light, dark) + snake
+    meta.setdefault("source", {"github": "GraphQL", "cache": "cache"}.get(calendar.source, "sample"))
+    for theme in THEMES:
+        path = out / f"colophon-{theme.mode}.svg"
+        _write(path, story.colophon(meta, theme))
+        written.append(path)
     _write(out / "calendar.json", json.dumps(calendar_to_json(calendar), separators=(",", ":")))
     manifest = {
         "generated": meta.get("date"),

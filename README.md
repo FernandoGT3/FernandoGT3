@@ -14,7 +14,7 @@ I care about reliable data platforms, clear architecture and AI applied to real 
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FernandoGT3/FernandoGT3/output/toolbox-dark.svg"><img alt="Toolbox grouped by domain: Data Engineering & Big Data: Python, SQL, Apache Spark, PySpark, Apache Airflow, Oracle, PostgreSQL, Power BI; Cloud Computing & Data Platforms: Google Cloud, BigQuery, Cloud Storage, Dataproc, Cloud Composer, Databricks; Artificial Intelligence & Machine Learning: Vertex AI, Gemini, LLMs, Multi-agent systems; Software Engineering & Automation: Git, Azure DevOps, GitHub Actions, Docker, Java; Computer Science Foundations: C / C++, OpenMP · MPI · Pthreads, Flex / Bison, MIPS Assembly, Graph theory · NetworkX, MILP · GRASP" src="https://raw.githubusercontent.com/FernandoGT3/FernandoGT3/output/toolbox-light.svg" width="100%"></picture>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FernandoGT3/FernandoGT3/output/path-dark.svg"><img alt="Trajectory drawn as git log --graph in topological order, without dates" src="https://raw.githubusercontent.com/FernandoGT3/FernandoGT3/output/path-light.svg" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FernandoGT3/FernandoGT3/output/path-dark.svg"><img alt="Career: Big Data Analyst @ Vivo (Telefônica Brasil); earlier: Architecture · Data Analytics · Data Engineering @ FiBrasil. Education: Computer Science — UNIFESP · coursework completed, 2026; earlier: B.Sc. Science and Technology — UNIFESP. Research: ARIES — LLM multi-agent surveillance of antimicrobial resistance. Drawn as a git log graph; only the order within each branch is meaningful, no dates." src="https://raw.githubusercontent.com/FernandoGT3/FernandoGT3/output/path-light.svg" width="100%"></picture>
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FernandoGT3/FernandoGT3/output/stage-load-dark.svg"><img alt="03 load:" src="https://raw.githubusercontent.com/FernandoGT3/FernandoGT3/output/stage-load-light.svg" height="22"></picture> Research & projects
 
@@ -29,7 +29,7 @@ I care about reliable data platforms, clear architecture and AI applied to real 
 
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FernandoGT3/FernandoGT3/output/stage-observe-dark.svg"><img alt="04 observe:" src="https://raw.githubusercontent.com/FernandoGT3/FernandoGT3/output/stage-observe-light.svg" height="22"></picture> Activity
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FernandoGT3/FernandoGT3/output/life-dark.svg"><img alt="My contribution calendar of the last 365 days running as Conway's Game of Life" src="https://raw.githubusercontent.com/FernandoGT3/FernandoGT3/output/life-light.svg" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FernandoGT3/FernandoGT3/output/life-dark.svg"><img alt="Animation: the last 365 days of my GitHub contributions seed Conway's Game of Life; cells colored from cyan to violet across the year, with a population chart" src="https://raw.githubusercontent.com/FernandoGT3/FernandoGT3/output/life-light.svg" width="100%"></picture>
 
 <sub>The calendar seeds Conway's Game of Life every day, a nod to my <a href="https://github.com/FernandoGT3/Rainbow-Game-of-Life">Rainbow Game of Life</a> (C · Pthreads · OpenMP). There is also a <a href="https://github.com/FernandoGT3/FernandoGT3/blob/output/life-rainbow-dark.svg">rainbow edition</a>.</sub>
 
@@ -39,7 +39,7 @@ I care about reliable data platforms, clear architecture and AI applied to real 
 
 
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FernandoGT3/FernandoGT3/output/dag-dark.svg"><img alt="Contribution calendar drawn as an Apache Airflow grid view" src="https://raw.githubusercontent.com/FernandoGT3/FernandoGT3/output/dag-light.svg" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FernandoGT3/FernandoGT3/output/dag-dark.svg"><img alt="The last year of GitHub contributions drawn as an Apache Airflow grid view: one column per week, one square per day, best week and longest streak highlighted" src="https://raw.githubusercontent.com/FernandoGT3/FernandoGT3/output/dag-light.svg" width="100%"></picture>
 
 
 

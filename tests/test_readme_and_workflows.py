@@ -95,6 +95,20 @@ class WorkflowTests(unittest.TestCase):
             block = lock.split(f"{name}==", 1)[1].split("\n\n")[0]
             self.assertIn("--hash=sha256:", block, name)
 
+    def test_shell_uses_pipefail(self):
+        # Without an explicit shell, GitHub runs `bash -e`, and `cmd | tee log` hides failures.
+        for wf in (self.profile, self.ci):
+            self.assertIn("defaults:\n  run:\n    shell: bash", wf)
+
+    def test_checkouts_do_not_persist_credentials(self):
+        for wf in (self.profile, self.ci):
+            for block in wf.split("- uses: actions/checkout@")[1:]:
+                self.assertIn("persist-credentials: false", block.split("- ")[0] + block[:200])
+
+    def test_branch_pushes_never_publish(self):
+        publish = self.profile[self.profile.index("  publish:"):]
+        self.assertIn("if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'", publish)
+
     def test_cron_runs_once_a_day(self):
         cron = re.search(r'cron:\s*"([^"]+)"', self.profile).group(1).split()
         self.assertTrue(cron[0].isdigit() and cron[1].isdigit(), cron)

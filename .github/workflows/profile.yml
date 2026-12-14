@@ -1,7 +1,8 @@
-# Builds every image of the profile and publishes it to an orphan branch:
-#   main        -> `output`          (referenced by README.md)
-#   claude/**   -> `output-preview`  (referenced by preview/README.md, for validation before merging)
-# Neither `main` nor the feature branch ever receives bot commits.
+# Builds every image of the profile and publishes it to an orphan branch.
+#   main (schedule, push, manual run)  -> build + publish to `output` (referenced by README.md)
+#   claude/** (push)                   -> build only, uploaded as an artifact; nothing is published
+#   manual run on another branch       -> build + publish to `output-preview` (opt-in visual check)
+# Neither `main` nor any feature branch ever receives bot commits.
 name: profile
 
 on:
@@ -24,6 +25,10 @@ concurrency:
   group: profile-${{ github.ref == 'refs/heads/main' && 'output' || 'output-preview' }}
   cancel-in-progress: false
 
+defaults:
+  run:
+    shell: bash # implies -eo pipefail, so `| tee` cannot hide a failing command
+
 jobs:
   # Runs the pipeline, the tests and the third-party snake action with a read-only token.
   build:
@@ -33,6 +38,8 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -48,11 +55,9 @@ jobs:
           echo "PROFILE_TESTS=$(grep -oP '^Ran \K[0-9]+' test.log)" >> "$GITHUB_ENV"
 
       - name: Restore the previous calendar (fallback if the API fails)
-        env:
-          TARGET: ${{ github.ref == 'refs/heads/main' && 'output' || 'output-preview' }}
         run: |
           mkdir -p dist
-          if git fetch --depth=1 origin "$TARGET" 2>/dev/null; then
+          if git fetch --depth=1 origin output 2>/dev/null; then
             git show FETCH_HEAD:calendar.json > previous-calendar.json 2>/dev/null || true
           fi
 
@@ -64,7 +69,7 @@ jobs:
           [ -s previous-calendar.json ] && cache="--cache previous-calendar.json"
           python -m profile_pipeline --data github --out dist $cache
 
-      # Colours mirror profile_pipeline/theme.py (checked by tests/test_workflows.py).
+      # Colors mirror profile_pipeline/theme.py (checked by tests/test_readme_and_workflows.py).
       - name: Snake
         uses: Platane/snk/svg-only@d8f6715049803e982ee5ff501b6b9b7d5deeb09b # v3.5.0
         with:
@@ -94,6 +99,7 @@ jobs:
   # The only job with write access: no checkout, no third-party code, one push.
   publish:
     needs: build
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

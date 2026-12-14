@@ -109,3 +109,18 @@ class PageWeightTests(unittest.TestCase):
         total += 100_000  # snake (Platane/snk) is generated in the workflow; ~94 kB
         # Worst case: the sample calendar is denser than the real one (Life ~185 kB vs ~100 kB).
         self.assertLess(total, 600_000, f"{total / 1024:.0f} KiB")
+
+
+class CompactLayoutTests(unittest.TestCase):
+    """Compact layouts are not published (GitHub's profile page cannot serve them
+    by width) but stay in the code; keep them valid so they can be reused."""
+
+    def test_compact_layouts_still_render(self):
+        from profile_pipeline.components import calendars, career, hero, story, toolbox
+        profile, cal = load_profile(), sample_calendar()
+        for theme in THEMES:
+            for svg in (hero.hero_compact(profile, theme), toolbox.toolbox_compact(profile, theme),
+                        career.gitgraph_compact(profile, theme), career.aries_compact(profile, theme),
+                        calendars.life(cal, theme, compact=True), story.colophon({}, theme, compact=True)):
+                root = ET.fromstring(svg)
+                self.assertEqual(root.get("width"), "480")

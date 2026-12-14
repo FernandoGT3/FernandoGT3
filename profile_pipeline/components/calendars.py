@@ -218,7 +218,7 @@ def dag_grid(cal: Calendar, theme: Theme) -> str:
     svg = Svg(WIDE, H, "Contribution calendar drawn as an Apache Airflow grid view", desc)
     svg.use_fonts("sans", "sans-semibold", "mono", "mono-medium")
     y0 = panel(svg, theme, "dag: contributions", "@daily · one run per week",
-               "source: GitHub GraphQL" if cal.source == "github" else "source: sample data")
+               f"source: {cal.source_label}")
     svg.style(
         f".kv{{fill:{theme.text}}}.kl{{fill:{theme.muted}}}"
         f".bar{{fill:{theme.accent};opacity:.55}}.best{{fill:{theme.accent3}}}"

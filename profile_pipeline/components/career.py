@@ -44,6 +44,17 @@ def _rows(profile: dict) -> tuple[list[dict], dict[str, int]]:
     return rows, lanes
 
 
+def path_summary(profile: dict) -> str:
+    """Plain-language version of the git graph (alt text and <desc>)."""
+    parts = []
+    for b in profile["path"]:
+        commits = b["commits"]
+        text_ = commits[0] + (f"; earlier: {'; '.join(commits[1:])}" if len(commits) > 1 else "")
+        parts.append(f'{b["branch"].capitalize()}: {text_}')
+    return (". ".join(parts) + ". Drawn as a git log graph; only the order within each branch is meaningful, "
+            "no dates.")
+
+
 def gitgraph(profile: dict, theme: Theme, compact: bool = False) -> str:
     rows, lanes = _rows(profile)
     W = COMPACT if compact else WIDE
@@ -54,8 +65,7 @@ def gitgraph(profile: dict, theme: Theme, compact: bool = False) -> str:
     char = 7.8
     limit = int((W - msg_x - PAD) / char)
     H = 52 + PAD + 8 + lh * (len(rows) - 1) + (40 if compact else 30) + 22
-    svg = Svg(W, H, "Trajectory drawn as a git log graph (topological order, no dates)",
-              "; ".join(r["raw"] for r in rows[:-1]))
+    svg = Svg(W, H, "Career, education and research drawn as a git log graph", path_summary(profile))
     svg.use_fonts("mono", "mono-medium")
     y0 = panel(svg, theme, "git log --graph", "" if compact else "--topo-order · order within a branch only, no dates")
     colors = {"career": theme.accent, "education": theme.accent2, "research": theme.accent3, "main": theme.accent}

@@ -6,11 +6,11 @@ Run them after pushing `claude/nice-mendel-qcox3s`; nothing here touches `main`.
 ## 1. Workflows on the branch
 
 - [ ] **ci** run is green (tests + READMEs in sync).
-- [ ] **profile** run is green and its summary says *Published to `output-preview`*.
-- [ ] Branch `output-preview` exists, holds one commit, about 40 SVGs plus `calendar.json` and `manifest.json`.
+- [ ] **profile** run on the branch is green: *build* succeeds and *publish* is skipped; the `profile-dist` artifact holds about 30 SVGs plus `calendar.json` and `manifest.json`.
+- [ ] Optional: a manual run of **profile** on the branch publishes `output-preview` (one commit).
 - [ ] `calendar.json` has 365+ days and `"source": "github"` (real data, not the sample).
 
-## 2. Rendering (on a branch: generate `preview/README.md` as described in ARCHITECTURE.md and open it; after release: the profile page)
+## 2. Rendering (before merging: the optional preview described in RELEASE.md; after release: the profile page)
 
 | Check | Desktop light | Desktop dark | Phone |
 |:--|:--|:--|:--|
@@ -39,7 +39,7 @@ differently.
 ## 4. Failure handling (optional)
 
 - [ ] Re-run **profile**: publishing the same content again succeeds.
-- [ ] Temporary break: set `MIN_DAYS = 9999` in `build.py` on a scratch branch → the run fails and `output-preview` keeps the previous build.
+- [ ] Calendar validation and cache fallback are covered by unit tests (`tests/test_data.py`); a broken live response falls back to the cache, labelled "cached GraphQL" / "cache".
 
 ## 5. Performance
 

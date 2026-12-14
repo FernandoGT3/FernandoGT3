@@ -29,8 +29,12 @@ class Day:
 @dataclass(frozen=True)
 class Calendar:
     weeks: list[list[Day]]  # Sunday-first columns, like GitHub
-    source: str  # "github" | "sample" | "...-cache"
+    source: str  # "github" (live API) | "cache" (previous run, API unavailable) | "sample"
     private: int = 0  # anonymized private contributions (only if enabled on the profile)
+
+    @property
+    def source_label(self) -> str:
+        return {"github": "GitHub GraphQL", "cache": "cached GraphQL", "sample": "sample data"}.get(self.source, self.source)
 
     @property
     def days(self) -> list[Day]:
@@ -176,4 +180,49 @@ def calendar_to_json(cal: Calendar) -> dict:
 def calendar_from_json(data: dict) -> Calendar:
     pairs = [(date.fromisoformat(d), int(c)) for d, c, _ in data["days"]]
     levels = [int(lv) for _, _, lv in data["days"]]
-    return Calendar(_to_weeks(pairs, levels), data.get("source", "github") + "-cache", int(data.get("private", 0)))
+    return Calendar(_to_weeks(pairs, levels), "cache", int(data.get("private", 0)))
+
+
+class CalendarError(ValueError):
+    pass
+
+
+def validate_calendar(cal: Calendar, today: date | None = None, max_age_days: int = 3,
+                      min_days: int = 300) -> Calendar:
+    """Reject calendars that would publish a wrong picture.
+
+    Checks: length, consecutive dates (no gaps, no duplicates), Sunday-first
+    weeks of seven days, non-negative counts, levels 0..4 with level 0 exactly
+    for empty days, a plausible private count, and freshness (the last day must
+    be within `max_age_days` of today and not in the future).
+    """
+    today = today or date.today()
+    days, errors = cal.days, []
+    if len(days) < min_days:
+        errors.append(f"only {len(days)} days (expected at least {min_days})")
+    for prev, cur in zip(days, days[1:]):
+        if (cur.date - prev.date).days != 1:
+            errors.append(f"dates not consecutive: {prev.date} -> {cur.date}")
+            break
+    for i, week in enumerate(cal.weeks):
+        if (week[0].date.weekday() + 1) % 7 != 0 and i:
+            errors.append(f"week {i} does not start on a Sunday")
+            break
+        if len(week) > 7 or (len(week) < 7 and i not in (0, len(cal.weeks) - 1)):
+            errors.append(f"week {i} has {len(week)} days")
+            break
+    for d in days:
+        if d.count < 0 or not 0 <= d.level <= 4 or (d.count == 0) != (d.level == 0):
+            errors.append(f"{d.date}: count={d.count} level={d.level} is inconsistent")
+            break
+    if not 0 <= cal.private <= cal.total:
+        errors.append(f"private={cal.private} outside 0..total={cal.total}")
+    if days:
+        age = (today - days[-1].date).days
+        if age < -1:
+            errors.append(f"last day {days[-1].date} is in the future")
+        elif age > max_age_days:
+            errors.append(f"last day {days[-1].date} is {age} days old")
+    if errors:
+        raise CalendarError(f"{cal.source} calendar rejected: " + "; ".join(errors))
+    return cal

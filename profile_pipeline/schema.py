@@ -43,8 +43,12 @@ def validate(profile: dict) -> dict:
             if "icon" in t:
                 _need(t["icon"] in icons, f"{t['name']}: icon {t['icon']!r} not in icons.json", errors)
     for pr in profile.get("projects", []):
-        for key in ("name", "repo", "kind", "blurb"):
+        for key in ("group", "name", "tag", "blurb", "stack"):
             _need(key in pr, f"project {pr.get('name')!r}: {key} is required", errors)
+        _need(isinstance(pr.get("confirmed", True), bool), f"project {pr.get('name')!r}: confirmed must be true/false", errors)
+        for link in pr.get("links", []):
+            _need({"label", "repo"} <= set(link), f"project {pr.get('name')!r}: links need label and repo", errors)
+
     r = profile.get("research", {})
     _need(len(r.get("stages", [])) == 3, "research.stages: exactly 3", errors)
     if errors:

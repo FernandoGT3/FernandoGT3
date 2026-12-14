@@ -44,12 +44,21 @@ def heading(stage: str, base: str) -> str:
 
 
 def _projects(profile: dict) -> str:
-    cells = []
+    """One bordered card per row, grouped by domain: readable on phones and close
+    to the D2 panels. Entries with `confirmed = false` are never rendered."""
+    rows, group = ["<table>"], None
     for p in profile["projects"]:
-        tags = " ".join(f"<code>{t}</code>" for t in p["stack"])
-        cells.append(f'<td width="50%" valign="top"><a href="https://github.com/{p["repo"]}"><b>{p["name"]}</b></a>'
-                     f'<br><sub>{p["kind"].upper()}</sub><br>{p["blurb"]}<br><sub>{tags}</sub></td>')
-    rows = ["<table>"] + ["<tr>" + "".join(cells[i:i + 2]) + "</tr>" for i in range(0, len(cells), 2)] + ["</table>"]
+        if not p.get("confirmed", True):
+            continue
+        if p["group"] != group:
+            group = p["group"]
+            rows.append(f'<tr><th align="left"><sub>{group.upper()}</sub></th></tr>')
+        title = (f'<a href="https://github.com/{p["repo"]}"><b>{p["name"]}</b></a>' if p.get("repo")
+                 else f'<b>{p["name"]}</b>')
+        stack = " ".join(f"<code>{t}</code>" for t in p["stack"])
+        extra = "".join(f' · <a href="https://github.com/{l["repo"]}">{l["label"]}</a>' for l in p.get("links", []))
+        rows.append(f'<tr><td>{title} · <sub>{p["tag"].upper()}</sub><br>{p["blurb"]}<br><sub>{stack}{extra}</sub></td></tr>')
+    rows.append("</table>")
     return "\n".join(rows)
 
 
@@ -74,7 +83,6 @@ def compose(profile: dict, base: str, blob: str = "") -> str:
 
         heading("load", base),
         picture("aries", f'{res["name"]} research, conceptual overview: ' + " → ".join(res["stages"]), base),
-        f'<sub>{res["summary"]} Conceptual overview only.</sub>',
         _projects(profile),
 
         heading("observe", base),

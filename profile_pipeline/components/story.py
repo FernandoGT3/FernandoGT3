@@ -14,7 +14,7 @@ from ..theme import Theme
 STAGES = {
     "extract": "About",
     "transform": "Toolbox & trajectory",
-    "load": "Research & projects",
+    "load": "Research & selected work",
     "observe": "Activity",
     "orchestrate": "Behind this page",
 }

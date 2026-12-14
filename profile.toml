@@ -138,31 +138,49 @@ tools = [
   { name = "MILP · GRASP", ctx = "academic" },
 ]
 
-# Selected open-source work. Academic projects stay secondary.
+# Selected work for "Research & selected work": one bordered card per row,
+# grouped by `group` in file order. `name` is a display name (independent of the
+# repository name); `repo` adds a link (omit it for private work); `tag` is the
+# small label (kind · visibility · collaboration).
+# This file is public: never write descriptions of corporate or confidential work
+# here. `confirmed = false` only hides an entry from the README, not from the
+# repository.
 [[projects]]
-name = "vehicle-parts-graph"
+group = "Research & Artificial Intelligence"
+name = "ARIES"
+tag = "Research · private repository"
+blurb = "An LLM multi-agent system for digital surveillance of antimicrobial resistance under the One Health approach: multi-source data acquisition and processing, orchestrated agents, automation, cloud infrastructure and experimental evaluation. Conceptual overview only."
+stack = ["Python", "LLMs", "Multi-agent systems"]
+
+[[projects]]
+group = "Data & algorithms"
+name = "Vehicle Parts Graph"
 repo = "FernandoGT3/vehicle-parts-graph"
-kind = "Network science"
-blurb = "Supply-chain resilience with graph theory: communities, centralities and cascading-failure simulation."
+tag = "Network science"
+blurb = "Vehicle–part sharing modelled as bipartite and projected graphs to study supply-chain resilience: communities, centralities, k-cores and cascading-failure simulation, with a LaTeX paper."
 stack = ["Python", "NetworkX", "LaTeX"]
 
 [[projects]]
-name = "Compiler"
+group = "Data & algorithms"
+name = "Order Picking Optimization"
+repo = "raphaelmoraes-petlove/order_picking"
+tag = "Operations research · co-authored"
+blurb = "Warehouse order picking on masked real-world data: an exact MILP model compared with a GRASP metaheuristic. Paper co-authored with C. Bonani and R. Moraes."
+stack = ["Python", "MILP", "GRASP"]
+
+[[projects]]
+group = "Systems & HPC"
+name = "Parallel Game of Life"
+repo = "FernandoGT3/Rainbow-Game-of-Life"
+tag = "Parallel computing"
+blurb = "Conway's Game of Life in C from serial to Pthreads and OpenMP with timing measurements, plus an MPI version with domain decomposition and boundary-row exchange (team project)."
+stack = ["C", "Pthreads", "OpenMP", "MPI"]
+links = [{ label = "MPI version", repo = "FernandoGT3/game_of_life_with_MPI" }]
+
+[[projects]]
+group = "Systems & HPC"
+name = "C- Compiler"
 repo = "FernandoGT3/Compiler"
-kind = "Compilers"
+tag = "Compilers"
 blurb = "A compiler for C-, a subset of C, built with Flex and Bison: AST, symbol table, semantic analysis and three-address code generation."
 stack = ["C", "Flex", "Bison"]
-
-[[projects]]
-name = "Rainbow Game of Life"
-repo = "FernandoGT3/Rainbow-Game-of-Life"
-kind = "HPC"
-blurb = "A colorful variant of Conway's Game of Life in C, with serial, Pthreads and OpenMP versions and timing measurements."
-stack = ["C", "Pthreads", "OpenMP"]
-
-[[projects]]
-name = "Order picking"
-repo = "raphaelmoraes-petlove/order_picking"
-kind = "Operations research · co-authored"
-blurb = "Warehouse picking optimization comparing an exact MILP model with a GRASP metaheuristic (paper co-authored with C. Bonani and R. Moraes)."
-stack = ["Python", "MILP", "GRASP"]

@@ -17,16 +17,26 @@ class ReadmeTests(unittest.TestCase):
         built = {f"{s.name}-{m}.svg" for s in SPECS for m in ("light", "dark")}
         built |= {f"colophon{c}-{m}.svg" for c in ("", "-compact") for m in ("light", "dark")}
         built |= {"snake-light.svg", "snake-dark.svg"}
-        refs = set(re.findall(r'(?:src|srcset)="B/([^"]+)"', self.md))
+        refs = set(re.findall(r'(?:src|srcset)="B/([^"#]+)#gh-(?:light|dark)-mode-only"', self.md))
         self.assertTrue(refs)
         self.assertLessEqual(refs, built, refs - built)
 
-    def test_every_picture_has_alt_text_and_a_dark_source(self):
+    def test_every_image_has_alt_text_and_both_themes(self):
         self.assertNotIn('alt=""', self.md)
-        self.assertEqual(self.md.count("<picture>"), self.md.count('media="(prefers-color-scheme: dark)"'))
+        imgs = re.findall(r"<img [^>]*>", self.md)
+        light = [i for i in imgs if "#gh-light-mode-only" in i]
+        dark = [i for i in imgs if "#gh-dark-mode-only" in i]
+        self.assertEqual(len(light) + len(dark), len(imgs))
+        self.assertEqual(len(light), len(dark))
+        self.assertNotIn("prefers-color-scheme", self.md)  # OS theme would override GitHub's
+
+    def test_sources_match_their_image_theme(self):
+        for pic in re.findall(r"<picture>.*?</picture>", self.md, flags=re.S):
+            modes = set(re.findall(r"-(light|dark)(?:\.svg)", pic))
+            self.assertEqual(len(modes), 1, pic)
 
     def test_sections_are_native_headings(self):
-        headings = re.findall(r"^## .*</picture> (.+)$", self.md, flags=re.M)
+        headings = re.findall(r"^## .*> ([^<>\n]+)$", self.md, flags=re.M)
         self.assertEqual(headings, ["About", "Toolbox & path", "Research & projects", "Activity", "Behind this page"])
 
     def test_intro_is_text_not_image(self):

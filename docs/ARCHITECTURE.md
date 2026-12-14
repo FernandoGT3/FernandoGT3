@@ -29,7 +29,7 @@ flowchart LR
 | `profile_pipeline/svg.py` | SVG builder, shared panel chrome, type scale, font subsetting |
 | `profile_pipeline/components/` | One module per component (below) |
 | `profile_pipeline/build.py` | Orchestration and CLI; writes `dist/`, `calendar.json`, `manifest.json` |
-| `profile_pipeline/readme.py` | Generates `README.md` and `preview/README.md` |
+| `profile_pipeline/readme.py` | Generates `README.md` and `preview/README.md` (theme suffixes, compact sources) |
 | `assets/fonts/` | Inter and JetBrains Mono, pre-subset to Latin (licences included) |
 | `tests/` | Unit, accessibility, safety, budget, README and workflow tests |
 | `preview/README.md` | The same page pointing at `output-preview`, for validation before merging (remove after) |
@@ -69,10 +69,20 @@ collapsed section; the rainbow edition is a link (not loaded with the page).
 | `colophon` | The pipeline that produced the page, with numbers from the run | run metadata |
 | `linkedin` | Self-hosted contact button | `profile.toml` |
 
-`hero`, `toolbox`, `path`, `aries`, `life` and `colophon` also exist in a 480 px
-**compact** layout, served to narrow screens through
-`<picture><source media="(max-width: 600px)">`. If a client ignores that media
-query it falls back to the wide image, so nothing breaks.
+### Themes and screen sizes on GitHub
+
+Every image is written twice, with GitHub's `#gh-light-mode-only` and
+`#gh-dark-mode-only` suffixes; GitHub's stylesheet hides the variant that does
+not match the theme chosen on GitHub. `<picture>` with `prefers-color-scheme`
+is deliberately **not** used: since late 2026 GitHub's repository view no
+longer rewrites those queries, so they follow the operating-system theme
+instead of GitHub's (community discussion #210983). Both variants carry
+`loading="lazy"`, so a browser that honours it does not fetch the hidden one.
+
+`hero`, `toolbox`, `path`, `aries`, `life` and `colophon` also exist in a
+480 px **compact** layout. Each theme variant is wrapped in a `<picture>` whose
+only media query is `(max-width: 600px)`: evaluated natively by the browser,
+it needs no GitHub support, and a client that ignores it shows the wide image.
 
 ### Rules every component follows (tested)
 

@@ -15,14 +15,17 @@ Run them after pushing `claude/nice-mendel-qcox3s`; nothing here touches `main`.
 | Check | Desktop light | Desktop dark | Phone |
 |:--|:--|:--|:--|
 | All images load (no broken icons) | [ ] | [ ] | [ ] |
-| Theme switch picks the matching images (GitHub settings → Appearance) | [ ] | [ ] | — |
+| Theme switch picks the matching images (GitHub settings → Appearance), **also when the OS theme is the opposite** | [ ] | [ ] | [ ] |
+| Only one variant of each image is visible (no duplicated panels) | [ ] | [ ] | [ ] |
 | Animations play: graph packets, Life, git log replay, colophon | [ ] | [ ] | [ ] |
 | Headings show the stage badge and appear in the outline menu (☰) | [ ] | [ ] | [ ] |
 | `<details>` opens and shows the Airflow grid and the snake | [ ] | [ ] | [ ] |
 | "rainbow" link opens the rainbow Life | [ ] | [ ] | [ ] |
 | **Compact images are served** below 600 px (hero becomes vertical) | — | — | [ ] |
 
-If the compact images are not served (GitHub or the app ignores
+If both variants of an image appear, GitHub stopped honouring the
+`#gh-*-mode-only` suffixes on that page: report it and fall back to a single
+theme-neutral variant. If the compact images are not served (the app ignores
 `media="(max-width: 600px)"`), nothing breaks: the wide image is shown.
 Decide then whether the wide images are legible enough or whether the compact
 layout should become the only layout for the text-heavy panels.

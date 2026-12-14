@@ -30,6 +30,7 @@ flowchart LR
 | `profile_pipeline/components/` | One module per component (below) |
 | `profile_pipeline/build.py` | Orchestration and CLI; writes `dist/`, `calendar.json`, `manifest.json` |
 | `profile_pipeline/readme.py` | Generates `README.md` and `preview/README.md` (theme suffixes, compact sources) |
+| `requirements.in` / `requirements.txt` | Direct dependencies / lock file with versions and SHA-256 hashes (`pip-compile --generate-hashes`) |
 | `assets/fonts/` | Inter and JetBrains Mono, pre-subset to Latin (licenses included) |
 | `tests/` | Unit, accessibility, safety, budget, README and workflow tests |
 | `preview/README.md` | *Optional, temporary.* The same page pointing at `output-preview`, to validate a branch on GitHub before merging; deleted at merge time and regenerated when needed |
@@ -102,7 +103,7 @@ it needs no GitHub support, and a client that ignores it shows the wide image.
 ## Running locally
 
 ```bash
-pip install -r requirements.txt
+pip install --require-hashes -r requirements.txt
 python -m unittest discover -s tests
 python -m profile_pipeline --data sample --out dist      # images, no token needed
 python -m profile_pipeline readme                        # README.md
@@ -117,7 +118,7 @@ With `GITHUB_TOKEN` (or `GH_TOKEN`) set, `--data github` uses the real calendar.
 |:--|:--|:--|:--|
 | `profile.yml` | daily 06:17 UTC, manual, push to `main` or `claude/**` touching the pipeline | `build`: read only · `publish`: `contents: write` | **build**: test → build with the real calendar → snake → check → upload artifact. **publish**: download artifact → force-push an orphan commit to `output` (main) or `output-preview` (feature branches) |
 | `ci.yml` | every push and pull request | `contents: read` | tests; both READMEs in sync with `profile.toml` |
-| Dependabot | monthly | — | updates pinned actions and Python packages |
+| Dependabot | monthly | — | updates pinned actions and the hashed Python lock file |
 
 * **Orphan branches, force-pushed.** Generated files never land on `main` and
   never accumulate history.
@@ -138,16 +139,70 @@ profile. Private contributions are included (anonymized, as counts only) **if
 and only if** *Settings → Public profile → Contributions & activity → Include
 private contributions on my profile* is enabled. The total also comes back as
 `restrictedContributionsCount` and is shown in the Airflow grid
-("incl. N private"). Work done in other accounts or platforms (corporate
-GitHub, Azure DevOps) is never visible.
+("incl. N private"). This can include corporate work, as long as it was
+committed with this GitHub account and an e-mail linked to it, but only as
+anonymized counts: repositories, organizations and content are never shown.
+Work in other accounts or on other platforms (for example Azure DevOps) is not
+counted.
 
-### Limits before the merge
+### Validating a branch before merging
 
-* `schedule` and `workflow_dispatch` only run from the default branch. Before
-  the merge, the push trigger on `claude/**` builds and publishes
-  `output-preview`; `preview/README.md` shows that build with real data.
-* After the merge, the push to `main` publishes `output` within about a minute;
-  until then the root README's images are missing.
+`schedule` and `workflow_dispatch` only run from the default branch. On a
+`claude/**` branch, the push trigger builds with real data and publishes
+`output-preview`. To see the page on GitHub, generate a preview README
+(`python -m profile_pipeline readme --branch output-preview --path preview/README.md`),
+push, open it on the branch, and delete `preview/` before merging. Checklist:
+[VALIDATION.md](VALIDATION.md). Release and rollback: [RELEASE.md](RELEASE.md).
+
+## Maintenance
+
+| Task | How |
+|:--|:--|
+| Change a role, status line, tool, project or the intro | Edit `profile.toml`, run `python -m profile_pipeline readme`, push. The images rebuild on push |
+| Add a tool icon | Add the simple-icons path to `profile_pipeline/icons.json`, then reference its key in `profile.toml` |
+| Update dependencies | Edit `requirements.in`, run `pip-compile --generate-hashes --strip-extras requirements.in`; or merge the Dependabot pull request |
+| Change colors | `profile_pipeline/theme.py` (the tests check contrast), plus the snake colors in `profile.yml` (a test checks they match) |
+| A daily build failed | Nothing is published and `output` keeps the last good build. Read the run log, fix, and re-run **profile** |
+
+## Decision log
+
+| Decision | Why |
+|:--|:--|
+| Generate the README from `profile.toml` | One source of truth; CI fails if the README drifts |
+| Native `##` headings with stage badges | Anchors, outline menu and screen readers keep working; the pipeline is identity, not navigation |
+| Own SVG components instead of third-party cards | No external services at view time, consistent design, light and dark |
+| `#gh-*-mode-only` instead of `<picture prefers-color-scheme>` | Since late 2026, GitHub's repository view follows the OS theme for `<picture>` |
+| `<picture media="(max-width: 600px)">` for compact layouts | Evaluated by the browser, no GitHub support needed, safe fallback |
+| Orphan `output` branch, force-pushed | No bot commits on `main`, no history growth |
+| Separate `build` (read) and `publish` (write) jobs | Third-party code and dependencies never hold a write token |
+| Hash-pinned dependencies, SHA-pinned actions | Reproducible builds, supply-chain protection |
+| Tools grouped by domain; usage context kept private | Precise without proficiency claims; governance stays in the config |
+| Trajectory as `git log --topo-order` without dates | Shows the path without inventing a chronology |
+| Life as the only calendar view open by default | Four views of one dataset would be redundant |
+
+## Validation results (December 2026)
+
+* 34 unit tests (contrast, safety, first frame, minimum type size, size and
+  page-weight budgets, Life rules, schema, cache, private count, README sync,
+  theme suffixes, pinned actions and dependencies, least privilege).
+* `actionlint` clean. Branch builds green; real calendar: 366 days, 554
+  contributions, 526 of them private and anonymized.
+* GitHub's own Markdown renderer keeps the theme suffixes, the
+  `max-width` sources, `<details>` and the heading anchors; it strips
+  `loading="lazy"`.
+* Weight measured with real data: about 480 kB of SVG on desktop (both theme
+  variants), 360 kB on phones, 0.7 MB including the collapsed section.
+
+## Known limitations
+
+* Both theme variants of every image are downloaded (GitHub strips lazy loading).
+* GitHub's image cache can delay the daily update by a few hours.
+* Animations play only where SVG CSS animations are supported; elsewhere the
+  static picture is complete by design.
+* The `#gh-*-mode-only` suffixes are GitHub behavior, not documented API. If
+  GitHub drops them, both variants would show (see VALIDATION.md).
+* The calendar shows only this account's contributions; private ones appear
+  as anonymized counts.
 
 ## Roadmap: Life as a standalone project
 

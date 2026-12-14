@@ -1,7 +1,8 @@
 # Single source of truth for the profile.
 # Every generated SVG and the README itself read their words from here.
 # Rule: nothing goes in that is not confirmed (no invented dates, titles,
-# proficiency levels, results or internal details).
+# proficiency levels, results or internal details). Computer Science: coursework
+# completed in December 2026; do not write "B.Sc." until the degree is conferred.
 
 # Focus areas shown as the graph in the header: [long name, short label].
 focus = [
@@ -36,13 +37,13 @@ key = "research"
 value = "LLM multi-agent systems · ARIES"
 
 [[status]]
-key = "studying"
-value = "B.Sc. Computer Science · UNIFESP · 2026"
+key = "education"
+value = "Computer Science · UNIFESP · completed 2026"
 
 # README prose (Markdown). The page structure lives in profile_pipeline/readme.py.
 [readme]
 intro = [
-  "I work where data engineering, AI and cloud meet. Day to day, that means large-scale data at **Vivo (Telefônica Brasil)**; at **UNIFESP**, where I am finishing Computer Science, it means researching how LLM-based multi-agent systems can support antimicrobial-resistance surveillance (**ARIES**, One Health).",
+  "I work where data engineering, AI and cloud meet. Day to day, that means large-scale data at **Vivo (Telefônica Brasil)**. At **UNIFESP**, where I completed my Computer Science coursework in 2026, my research (**ARIES**, One Health) explores how LLM-based multi-agent systems can support antimicrobial-resistance surveillance.",
   "I care about reliable data platforms, clear architecture and AI applied to real problems. Most of my professional work lives in private repositories, so what you see here is research, study projects and this profile itself.",
 ]
 
@@ -58,13 +59,13 @@ commits = [  # newest first
 [[path]]
 branch = "education"
 commits = [
-  "B.Sc. Computer Science — UNIFESP · final stage, 2026",
+  "Computer Science — UNIFESP · coursework completed, 2026",
   "B.Sc. Science and Technology — UNIFESP",
 ]
 
 [[path]]
 branch = "research"
-from = "B.Sc. Computer Science — UNIFESP · final stage, 2026"
+from = "Computer Science — UNIFESP · coursework completed, 2026"
 commits = ["ARIES — LLM multi-agent surveillance of antimicrobial resistance"]
 
 # Conceptual only: no internal data, results or implementation details.

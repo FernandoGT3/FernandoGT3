@@ -1,0 +1,4 @@
+# Direct runtime dependencies (font subsetting to WOFF2). Everything else is stdlib.
+# Lock with: pip-compile --generate-hashes --strip-extras requirements.in
+fonttools==4.69.1
+brotli==1.2.1

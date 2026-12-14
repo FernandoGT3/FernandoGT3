@@ -88,6 +88,15 @@ class WorkflowTests(unittest.TestCase):
             self.assertIn(f"color_snake={theme.accent}", line)
             self.assertIn("color_dots=" + ",".join(theme.levels), line)
 
+    def test_dependencies_are_hash_pinned(self):
+        for wf in (self.profile, self.ci):
+            for line in re.findall(r"pip install[^\n]*", wf):
+                self.assertIn("--require-hashes", line)
+        lock = (ROOT / "requirements.txt").read_text()
+        for name in re.findall(r"^([a-z0-9_.-]+)==", lock, flags=re.M):
+            block = lock.split(f"{name}==", 1)[1].split("\n\n")[0]
+            self.assertIn("--hash=sha256:", block, name)
+
     def test_cron_runs_once_a_day(self):
         cron = re.search(r'cron:\s*"([^"]+)"', self.profile).group(1).split()
         self.assertTrue(cron[0].isdigit() and cron[1].isdigit(), cron)

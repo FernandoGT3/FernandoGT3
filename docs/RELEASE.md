@@ -15,7 +15,20 @@ Nothing below runs without the owner's approval.
    git push origin origin/output:refs/heads/output-legacy
    ```
 
-3. **Remove the temporary files** on the branch and let CI pass:
+3. **Pre-publish the images** so the new README never shows broken images: copy the
+   final `output-preview` build into `output`, **keeping** the old
+   `github-contribution-grid-snake.svg`, so the current profile keeps working.
+   Do it far from the old workflow's daily run (around 03:00 to 05:00 UTC), and merge right after.
+
+   ```bash
+   git fetch origin output-preview output-legacy
+   git worktree add /tmp/out origin/output-preview --detach
+   git -C /tmp/out show origin/output-legacy:github-contribution-grid-snake.svg > /tmp/out/github-contribution-grid-snake.svg
+   git -C /tmp/out add -A && git -C /tmp/out commit -m "pre-publish profile images"
+   git -C /tmp/out push -f origin HEAD:refs/heads/output
+   ```
+
+4. **Remove the temporary files** on the branch and let CI pass:
 
    ```bash
    git rm -r preview docs/STATUS.md
@@ -36,8 +49,8 @@ Open a pull request from the branch to `main` and use **Squash and merge**:
 
 ## After the merge
 
-1. The push to `main` starts **profile**. It publishes the `output` branch in about
-   two minutes. Until then the profile page shows broken images: check the Actions tab.
+1. The push to `main` starts **profile**, which republishes `output` from `main`
+   in about two minutes. Because the images were pre-published, the page never shows broken images.
 2. Open github.com/FernandoGT3 in both themes and on a phone.
 3. Delete the `output-preview` branch. Keep or delete the feature branch.
 4. From then on: a daily build at 06:17 UTC, Dependabot pull requests once a month,

@@ -5,7 +5,7 @@
 
 ## <img alt="01 extract:" src="https://raw.githubusercontent.com/FernandoGT3/FernandoGT3/output-preview/stage-extract-light.svg#gh-light-mode-only" height="22"><img alt="01 extract:" src="https://raw.githubusercontent.com/FernandoGT3/FernandoGT3/output-preview/stage-extract-dark.svg#gh-dark-mode-only" height="22"> About
 
-I work where data engineering, AI and cloud meet. Day to day, that means large-scale data at **Vivo (Telefônica Brasil)**; at **UNIFESP**, where I am finishing Computer Science, it means researching how LLM-based multi-agent systems can support antimicrobial-resistance surveillance (**ARIES**, One Health).
+I work where data engineering, AI and cloud meet. Day to day, that means large-scale data at **Vivo (Telefônica Brasil)**. At **UNIFESP**, where I completed my Computer Science coursework in 2026, my research (**ARIES**, One Health) explores how LLM-based multi-agent systems can support antimicrobial-resistance surveillance.
 
 I care about reliable data platforms, clear architecture and AI applied to real problems. Most of my professional work lives in private repositories, so what you see here is research, study projects and this profile itself.
 

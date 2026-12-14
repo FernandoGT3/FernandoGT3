@@ -7,7 +7,8 @@
 | Profile redesign (Profile as Code, layout D2) | #1 | `048ee6d` |
 | One `<picture>` per image (theme variants were duplicated) | #2 | `2426bd4` |
 | Theme query only (compact layout showed on desktop) | #3 | `ae0a8d1` |
-| Phase 0 hardening (pipefail, calendar validation, cache label, alt text, no compact artifacts, opt-in previews) | #4 | see `git log` |
+| Phase 0 hardening (pipefail, calendar validation, cache label, alt text, no compact artifacts, opt-in previews) | #4 | `41faac7` |
+| Curation: *Research & selected work* as grouped cards | #5 | `a48745d` |
 
 Safety references created before the first release:
 

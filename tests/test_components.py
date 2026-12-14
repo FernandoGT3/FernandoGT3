@@ -91,3 +91,20 @@ class LifeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PageWeightTests(unittest.TestCase):
+    def test_readme_weight_budget(self):
+        import os
+        import re as _re
+        from profile_pipeline import readme
+        profile, cal = load_profile(), sample_calendar()
+        md = readme.compose(profile, "B/", "L/")
+        names = _re.findall(r'src="B/([a-z0-9-]+)-light\.svg"', md)
+        specs = {s.name: s for s in SPECS}
+        total = 0
+        for n in names:
+            if n in specs:
+                total += len(specs[n].render(profile, cal, THEMES[1]).encode())
+        total += 100_000  # snake (Platane/snk) is generated in the workflow; ~94 kB measured
+        self.assertLess(total, 600_000, f"{total / 1024:.0f} KiB")

@@ -42,14 +42,12 @@ SPECS: list[Spec] = [
     Spec("aries", lambda p, c, t: career.aries(p, t)),
     Spec("aries-compact", lambda p, c, t: career.aries_compact(p, t)),
     Spec("life", lambda p, c, t: calendars.life(c, t)),
+    Spec("life-compact", lambda p, c, t: calendars.life(c, t, compact=True)),
     Spec("life-rainbow", lambda p, c, t: calendars.life(c, t, variant="rainbow")),
     Spec("dag", lambda p, c, t: calendars.dag_grid(c, t)),
     Spec("linkedin", lambda p, c, t: links.linkedin(p, t)),
 ] + [
-    Spec(f"stage-{s}", (lambda s, i: lambda p, c, t: story.divider(s, i, t))(s, i))
-    for i, s in enumerate(story.STAGES, 1)
-] + [
-    Spec(f"stage-{s}-compact", (lambda s, i: lambda p, c, t: story.divider(s, i, t, compact=True))(s, i))
+    Spec(f"stage-{s}", (lambda s, i: lambda p, c, t: story.stage_badge(s, i, t))(s, i))
     for i, s in enumerate(story.STAGES, 1)
 ]
 
@@ -85,8 +83,9 @@ def build(profile: dict, calendar: Calendar, out: Path, meta: dict | None = None
             _write(path, spec.render(profile, calendar, theme))
             written.append(path)
     meta = dict(meta or {})
-    meta.setdefault("components", len({s.name.replace("-compact", "") for s in SPECS}))
-    meta.setdefault("svgs", len(written) + 4)
+    kinds = {s.name.replace("-compact", "").split("-")[0] for s in SPECS} | {"colophon", "snake"}
+    meta.setdefault("components", len(kinds))
+    meta.setdefault("svgs", len(written) + 4 + 2)  # + colophon variants + snake
     meta.setdefault("source", "GraphQL" if calendar.source == "github" else "sample")
     for compact in (False, True):
         for theme in THEMES:
@@ -109,22 +108,20 @@ def readme_main(argv: list[str]) -> int:
 
     parser = argparse.ArgumentParser(prog="profile_pipeline readme",
                                      description="Generate README.md from profile.toml.")
-    parser.add_argument("--check", action="store_true", help="fail if README.md is out of date")
-    parser.add_argument("--layout", choices=readme.LAYOUTS, default=None)
+    parser.add_argument("--check", action="store_true", help="fail if the file is out of date")
+    parser.add_argument("--branch", default="output", help="branch that hosts the images (default: output)")
     parser.add_argument("--path", type=Path, default=Path("README.md"))
     args = parser.parse_args(argv)
     profile = validate(load_profile())
-    base = readme.OUTPUT_BASE.format(handle=profile["person"]["handle"])
-    expected = readme.compose(profile, base, args.layout)
+    expected = readme.compose(profile, *readme.bases(profile, args.branch))
     if args.check:
         current = args.path.read_text(encoding="utf-8") if args.path.exists() else ""
-        if not current.startswith(readme.HEADER):
-            print("README.md is not generated yet (hand-written); nothing to check.", file=sys.stderr)
-            return 0
         if current != expected:
-            print("README.md is out of date: run `python -m profile_pipeline readme`.", file=sys.stderr)
+            print(f"{args.path} is out of date: run `python -m profile_pipeline readme"
+                  f"{'' if args.branch == 'output' else ' --branch ' + args.branch} --path {args.path}`.", file=sys.stderr)
             return 1
         return 0
+    args.path.parent.mkdir(parents=True, exist_ok=True)
     args.path.write_text(expected, encoding="utf-8")
     print(f"wrote {args.path}", file=sys.stderr)
     return 0

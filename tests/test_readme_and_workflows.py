@@ -11,25 +11,39 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 class ReadmeTests(unittest.TestCase):
-    def test_every_layout_references_only_built_images(self):
+    md = readme.compose(load_profile(), "B/", "L/")
+
+    def test_references_only_built_images(self):
         built = {f"{s.name}-{m}.svg" for s in SPECS for m in ("light", "dark")}
         built |= {f"colophon{c}-{m}.svg" for c in ("", "-compact") for m in ("light", "dark")}
         built |= {"snake-light.svg", "snake-dark.svg"}
-        for layout in readme.LAYOUTS:
-            md = readme.compose(load_profile(), "B/", layout)
-            refs = set(re.findall(r'(?:src|srcset)="B/([^"]+)"', md))
-            self.assertTrue(refs, layout)
-            self.assertLessEqual(refs, built, f"{layout}: {refs - built}")
+        refs = set(re.findall(r'(?:src|srcset)="B/([^"]+)"', self.md))
+        self.assertTrue(refs)
+        self.assertLessEqual(refs, built, refs - built)
 
-    def test_every_image_has_alt_text_and_a_dark_source(self):
-        md = readme.compose(load_profile(), "B/")
-        self.assertNotIn('alt=""', md)
-        self.assertEqual(md.count("<picture>"), md.count('media="(prefers-color-scheme: dark)"'))
+    def test_every_picture_has_alt_text_and_a_dark_source(self):
+        self.assertNotIn('alt=""', self.md)
+        self.assertEqual(self.md.count("<picture>"), self.md.count('media="(prefers-color-scheme: dark)"'))
+
+    def test_sections_are_native_headings(self):
+        headings = re.findall(r"^## .*</picture> (.+)$", self.md, flags=re.M)
+        self.assertEqual(headings, ["About", "Toolbox & path", "Research & projects", "Activity", "Behind this page"])
+
+    def test_intro_is_text_not_image(self):
+        for paragraph in load_profile()["readme"]["intro"]:
+            self.assertIn(paragraph, self.md)
 
     def test_contact_is_linkedin_only(self):
-        md = readme.compose(load_profile(), "B/")
-        self.assertNotRegex(md, r"[\w.+-]+@[\w-]+\.[\w.]+")  # no e-mail addresses
-        self.assertNotIn("instagram", md.lower())
+        self.assertNotRegex(self.md, r"[\w.+-]+@[\w-]+\.[\w.]+")
+        self.assertNotIn("instagram", self.md.lower())
+
+    def test_committed_readmes_are_up_to_date(self):
+        profile = load_profile()
+        for branch, path in (("output", "README.md"), ("output-preview", "preview/README.md")):
+            if not (ROOT / path).exists():  # preview/ is removed at merge time
+                continue
+            expected = readme.compose(profile, *readme.bases(profile, branch))
+            self.assertEqual((ROOT / path).read_text(encoding="utf-8"), expected, path)
 
 
 class WorkflowTests(unittest.TestCase):
@@ -46,6 +60,12 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("permissions:\n  contents: read", self.ci)
         self.assertNotIn("contents: write", self.ci)
         self.assertEqual(self.profile.count("contents: write"), 1)
+
+    def test_only_generated_branches_are_written(self):
+        pushes = re.findall(r"git push[^\n]*", self.profile)
+        self.assertEqual(len(pushes), 1)
+        self.assertIn('"$TARGET"', pushes[0])
+        self.assertIn("'output' || 'output-preview'", self.profile)
 
     def test_snake_colours_match_the_theme(self):
         for theme in (LIGHT, DARK):

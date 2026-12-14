@@ -47,7 +47,7 @@ def _styles(svg: Svg, theme: Theme) -> None:
 def _identity(svg: Svg, profile: dict, theme: Theme, x: float, y: float, name_size: int, statement_size: int,
               stacked: bool = False) -> float:
     p = profile["person"]
-    svg.add(text(x, y, "$ whoami", "mono t13 acc"))
+    svg.add(text(x, y, p["kicker"], f'mono {"t12" if stacked else "t13"} acc'))
     first, _, last = p["name"].rpartition(" ")
     y += name_size + 8
     svg.add(text(x - 2, y, first, "display ink", font_size=name_size, letter_spacing=-1))
@@ -117,7 +117,7 @@ def _graph(svg: Svg, profile: dict, theme: Theme, cx: float, cy: float, rx: floa
 def hero(profile: dict, theme: Theme) -> str:
     p = profile["person"]
     W, H = WIDE, 400
-    svg = Svg(W, H, f'{p["name"]} — {p["headline"]}',
+    svg = Svg(W, H, f'{p["name"]} — {p["kicker"]}',
               " ".join(p["statement"]) + " " + "; ".join(f'{s["key"]}: {s["value"]}' for s in profile["status"])
               + ". Focus areas: " + ", ".join(f for f, _ in profile["focus"]) + ".")
     _styles(svg, theme)
@@ -132,7 +132,7 @@ def hero(profile: dict, theme: Theme) -> str:
 def hero_compact(profile: dict, theme: Theme) -> str:
     p = profile["person"]
     W, H = COMPACT, 780
-    svg = Svg(W, H, f'{p["name"]} — {p["headline"]}',
+    svg = Svg(W, H, f'{p["name"]} — {p["kicker"]}',
               " ".join(p["statement"]) + " " + "; ".join(f'{s["key"]}: {s["value"]}' for s in profile["status"]))
     _styles(svg, theme)
     svg.add(rect(.5, .5, W - 1, H - 1, RADIUS, class_="hf"))

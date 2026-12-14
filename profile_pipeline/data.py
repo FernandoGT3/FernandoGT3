@@ -29,7 +29,8 @@ class Day:
 @dataclass(frozen=True)
 class Calendar:
     weeks: list[list[Day]]  # Sunday-first columns, like GitHub
-    source: str  # "github" | "sample"
+    source: str  # "github" | "sample" | "...-cache"
+    private: int = 0  # anonymised private contributions (only if enabled on the profile)
 
     @property
     def days(self) -> list[Day]:
@@ -126,6 +127,7 @@ QUERY = """
 query($login: String!) {
   user(login: $login) {
     contributionsCollection {
+      restrictedContributionsCount
       contributionCalendar {
         weeks { contributionDays { date contributionCount contributionLevel } }
       }
@@ -156,21 +158,22 @@ def fetch_calendar(login: str, token: str | None = None, timeout: float = 30) ->
 
 
 def parse_calendar(body: dict) -> Calendar:
-    weeks_raw = body["data"]["user"]["contributionsCollection"]["contributionCalendar"]["weeks"]
+    collection = body["data"]["user"]["contributionsCollection"]
+    weeks_raw = collection["contributionCalendar"]["weeks"]
     pairs, levels = [], []
     for week in weeks_raw:
         for d in week["contributionDays"]:
             pairs.append((date.fromisoformat(d["date"]), int(d["contributionCount"])))
             levels.append(_LEVELS.get(d.get("contributionLevel", "NONE"), 0))
-    return Calendar(_to_weeks(pairs, levels), "github")
+    return Calendar(_to_weeks(pairs, levels), "github", int(collection.get("restrictedContributionsCount") or 0))
 
 
 def calendar_to_json(cal: Calendar) -> dict:
-    return {"source": cal.source,
+    return {"source": cal.source, "private": cal.private,
             "days": [[d.date.isoformat(), d.count, d.level] for d in cal.days]}
 
 
 def calendar_from_json(data: dict) -> Calendar:
     pairs = [(date.fromisoformat(d), int(c)) for d, c, _ in data["days"]]
     levels = [int(lv) for _, _, lv in data["days"]]
-    return Calendar(_to_weeks(pairs, levels), data.get("source", "github") + "-cache")
+    return Calendar(_to_weeks(pairs, levels), data.get("source", "github") + "-cache", int(data.get("private", 0)))

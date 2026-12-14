@@ -1,4 +1,4 @@
-"""Narrative pieces: section dividers and the build colophon.
+"""Narrative pieces: stage badges and the build colophon.
 
 The colophon is the README describing its own construction: the DAG of the
 pipeline that produced the page, with numbers taken from the run itself.
@@ -6,40 +6,27 @@ pipeline that produced the page, with numbers taken from the run itself.
 
 from __future__ import annotations
 
-from ..svg import COMPACT, PAD, WIDE, Svg, fmt, panel, rect, text
+from ..svg import COMPACT, PAD, WIDE, Svg, fmt, node_glyph, panel, rect, text
 from ..theme import Theme
 
+# Pipeline stage -> section title. The stage is a small badge next to a native
+# Markdown heading: identity without hurting navigation (headings keep anchors).
 STAGES = {
-    "extract": ("who", "profile.toml · GitHub GraphQL"),
-    "transform": ("what I work with", "tools · path · research"),
-    "load": ("what I've built", "selected open-source work"),
-    "observe": ("activity, alive", "last 365 days → Conway's Life"),
-    "orchestrate": ("how this page is built", "Python · GitHub Actions"),
+    "extract": "About",
+    "transform": "Toolbox & path",
+    "load": "Research & projects",
+    "observe": "Activity",
+    "orchestrate": "Behind this page",
 }
 
 
-def divider(stage: str, index: int, theme: Theme, compact: bool = False) -> str:
-    title, hint = STAGES[stage]
-    W, H = (COMPACT if compact else WIDE), 76
-    svg = Svg(W, H, f"Stage {index:02d}: {stage} — {title}", hint)
-    svg.use_fonts("sans-semibold", "mono", "mono-medium")
-    svg.style(
-        f".sp{{stroke:{theme.faint};stroke-width:1.6;stroke-dasharray:3 4}}"
-        f".nd{{fill:{theme.bg};stroke:{theme.accent};stroke-width:2}}.nc{{fill:{theme.accent}}}"
-        f".ring{{fill:none;stroke:{theme.accent};opacity:.5;transform-box:fill-box;transform-origin:center;"
-        "animation:ring 2.8s ease-out infinite}@keyframes ring{from{transform:scale(1);opacity:.5}to{transform:scale(2.4);opacity:0}}"
-        f".k{{fill:{theme.accent}}}.ti{{fill:{theme.text}}}.hi{{fill:{theme.muted}}}"
-        f".rule{{stroke:{theme.border}}}"
-    )
-    x = PAD - 6
-    svg.add(f'<line class="sp" x1="{x}" y1="0" x2="{x}" y2="{H}"/>')
-    svg.add(f'<circle class="ring" cx="{x}" cy="38" r="8"/>')
-    svg.add(f'<circle class="nd" cx="{x}" cy="38" r="8"/><circle class="nc" cx="{x}" cy="38" r="3.2"/>')
-    svg.add(text(x + 26, 30, f"{index:02d} · {stage}", "mono w5 t13 k"))
-    svg.add(text(x + 26, 56, title, "sans w6 ti", font_size=21))
-    if not compact:
-        svg.add(text(W - PAD, 56, hint, "mono t12 hi", text_anchor="end"))
-    svg.add(f'<line class="rule" x1="{x + 26}" y1="{H - 1}" x2="{W - PAD}" y2="{H - 1}"/>')
+def stage_badge(stage: str, index: int, theme: Theme) -> str:
+    label = f"{index:02d} · {stage}"
+    W, H = int(28 + len(label) * 8.4 + 6), 24
+    svg = Svg(W, H, f"Pipeline stage {index:02d}: {stage}", f"Section {STAGES[stage]}")
+    svg.use_fonts("mono-medium")
+    svg.add(node_glyph(5, H / 2, theme))
+    svg.add(text(24, H / 2 + 5, label, "mono w5", font_size=14, fill=theme.accent))
     return svg.render()
 
 
@@ -62,7 +49,7 @@ def colophon(meta: dict, theme: Theme, compact: bool = False) -> str:
     svg = Svg(W, 1000, "How this profile is built",
               "Pipeline: " + " → ".join(f"{n} ({d})" for n, d in nodes) + f". Run {run}, {meta.get('date', '')}.")
     svg.use_fonts("mono", "mono-medium", "sans")
-    y0 = panel(svg, theme, "profile_pipeline", "" if compact else "this README is built like a data pipeline",
+    y0 = panel(svg, theme, "profile_pipeline", "" if compact else "this profile is built like a data product",
                f"run #{run} · {meta.get('date', '')}")
     step = 1.1
     cycle = step * len(nodes) + 3

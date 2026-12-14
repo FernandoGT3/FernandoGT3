@@ -1,10 +1,9 @@
 # Single source of truth for the profile.
-# Every generated SVG reads its words from here: editing a role, a tool or a
-# project means editing this file only; the workflow rebuilds everything.
-# Rule of thumb: nothing goes here that is not confirmed (no invented dates,
-# titles, results or internal details).
+# Every generated SVG and the README itself read their words from here.
+# Rule: nothing goes in that is not confirmed (no invented dates, titles,
+# proficiency levels, results or internal details).
 
-# Top-level keys must come before any [table] header in TOML.
+# Focus areas shown as the graph in the header: [long name, short label].
 focus = [
   ["Data Engineering", "Data Eng"],
   ["Big Data & Analytics", "Big Data"],
@@ -16,18 +15,18 @@ focus = [
   ["Automation & CI/CD", "CI/CD"],
 ]
 
-# Computer-science foundations shown in public repositories.
-foundations = ["OpenMP", "MPI", "Pthreads", "Flex / Bison", "MIPS Assembly", "NetworkX", "MILP / GRASP"]
-
 [person]
 name = "Luiz Fernando Moloni"
 initials = "LM"
 handle = "FernandoGT3"
-headline = "Data · AI · Cloud"
-statement = ["Data, AI & cloud engineering —", "and a profile built like a data product."]
+# Small line above the name.
+kicker = "data engineering · artificial intelligence · cloud computing"
+# Main statement, one entry per line. Alternatives considered:
+#   "Building at the intersection of Data, AI and Cloud."
+#   "Computer Science, Data Engineering and Artificial Intelligence."
+statement = ["Engineering data systems", "and intelligent solutions."]
 linkedin = "https://www.linkedin.com/in/luiz-fernando-moloni-ab9021204/"
 
-# Three short status lines shown in the header.
 [[status]]
 key = "now"
 value = "Big Data Analyst · Vivo (Telefônica Brasil)"
@@ -40,12 +39,11 @@ value = "LLM multi-agent systems · ARIES"
 key = "studying"
 value = "B.Sc. Computer Science · UNIFESP · 2026"
 
-# Prose of the README (Markdown allowed). The README itself is generated.
+# README prose (Markdown). The page structure lives in profile_pipeline/readme.py.
 [readme]
-layout = "pipeline"  # pipeline | refined | signature
 intro = [
-  "Big Data Analyst at **Vivo (Telefônica Brasil)**, previously working across data architecture, analytics and engineering at **FiBrasil**. Finishing a **B.Sc. in Computer Science at UNIFESP**, where I research LLM multi-agent systems for antimicrobial-resistance surveillance (**ARIES**, One Health).",
-  "Most of my professional work lives in private repositories, so this profile is the public demo: a small data pipeline, written in Python, that rebuilds this page every day.",
+  "Big Data Analyst at **Vivo (Telefônica Brasil)**, previously working across data architecture, analytics and engineering at **FiBrasil**. I am finishing a **B.Sc. in Computer Science at UNIFESP**, where I research LLM multi-agent systems for antimicrobial-resistance surveillance (**ARIES**, One Health), after a first degree in Science and Technology.",
+  "I like reliable data platforms, clear architecture and AI applied to real problems, from large-scale analytics to public-health surveillance. Most of my professional work lives in private repositories; here you will find research, study projects and this profile itself.",
 ]
 
 # The trajectory, as git branches. Only the order *inside* a branch is
@@ -76,72 +74,68 @@ summary = "A digital-surveillance system for antimicrobial resistance under the 
 stages = ["heterogeneous sources", "LLM multi-agent system", "One Health surveillance"]
 layers = ["data acquisition & processing", "automation", "cloud infrastructure", "experimental evaluation"]
 
-
-# Toolbox, grouped by data-lifecycle stage. It is a map of tools, not a system
-# diagram. `ctx` says where each tool was used:
-#   work      professional use
-#   research  ARIES / academic research
-#   academic  coursework and academic projects
-#   familiar  working familiarity
-# TO CONFIRM: the ctx values below are a first proposal from the owner's notes
-# and public repositories; adjust freely.
-[[stack]]
-stage = "Languages"
+# Toolbox, shown publicly grouped by domain. `ctx` is internal governance only
+# (never rendered): where the tool was used.
+#   work · research · academic · familiar
+# `icon` is a key of profile_pipeline/icons.json; `gcp` marks Google Cloud services.
+[[groups]]
+name = "Data Engineering & Big Data"
+color = "accent"
 tools = [
   { name = "Python", icon = "python", ctx = "work" },
   { name = "SQL", ctx = "work" },
-  { name = "C / C++", icon = "cplusplus", ctx = "academic" },
-  { name = "Java", icon = "openjdk", ctx = "academic" },
-]
-
-[[stack]]
-stage = "Process"
-tools = [
-  { name = "Apache Spark", short = "Spark", icon = "apachespark", ctx = "work" },
+  { name = "Apache Spark", icon = "apachespark", ctx = "work" },
   { name = "PySpark", icon = "apachespark", ctx = "work" },
-  { name = "Dataproc", icon = "googledataproc", gcp = true, ctx = "work" },
-  { name = "Databricks", icon = "databricks", ctx = "familiar" },
-]
-
-[[stack]]
-stage = "Orchestrate"
-tools = [
-  { name = "Apache Airflow", short = "Airflow", icon = "apacheairflow", ctx = "work" },
-  { name = "Cloud Composer", short = "Composer", icon = "googlecloudcomposer", gcp = true, ctx = "work" },
-]
-
-[[stack]]
-stage = "Store"
-tools = [
-  { name = "BigQuery", icon = "googlebigquery", gcp = true, ctx = "work" },
-  { name = "Cloud Storage", short = "GCS", icon = "googlecloudstorage", gcp = true, ctx = "work" },
-  { name = "PostgreSQL", icon = "postgresql", ctx = "academic" },
+  { name = "Apache Airflow", icon = "apacheairflow", ctx = "work" },
   { name = "Oracle", ctx = "work" },
-]
-
-[[stack]]
-stage = "AI"
-tools = [
-  { name = "Vertex AI", gcp = true, ctx = "research" },
-  { name = "Gemini", icon = "googlegemini", gcp = true, ctx = "research" },
-  { name = "LLM Agents", ctx = "research" },
-]
-
-[[stack]]
-stage = "Serve"
-tools = [
+  { name = "PostgreSQL", icon = "postgresql", ctx = "academic" },
   { name = "Power BI", ctx = "work" },
 ]
 
-[[stack]]
-stage = "Ship"
+[[groups]]
+name = "Cloud Computing & Data Platforms"
+color = "accent"
 tools = [
-  { name = "Git", icon = "git", ctx = "work" },
-  { name = "Docker", icon = "docker", ctx = "familiar" },
-  { name = "GitHub Actions", icon = "githubactions", ctx = "familiar" },
-  { name = "Azure DevOps", ctx = "work" },
+  { name = "Google Cloud", icon = "googlecloud", ctx = "work" },
+  { name = "BigQuery", icon = "googlebigquery", gcp = true, ctx = "work" },
+  { name = "Cloud Storage", icon = "googlecloudstorage", gcp = true, ctx = "work" },
+  { name = "Dataproc", icon = "googledataproc", gcp = true, ctx = "work" },
+  { name = "Cloud Composer", icon = "googlecloudcomposer", gcp = true, ctx = "work" },
+  { name = "Databricks", icon = "databricks", ctx = "familiar" },
 ]
 
+[[groups]]
+name = "Artificial Intelligence & Machine Learning"
+color = "accent2"
+tools = [
+  { name = "Vertex AI", gcp = true, ctx = "research" },
+  { name = "Gemini", icon = "googlegemini", ctx = "research" },
+  { name = "LLMs", ctx = "research" },
+  { name = "Multi-agent systems", ctx = "research" },
+]
+
+[[groups]]
+name = "Software Engineering & Automation"
+color = "accent3"
+tools = [
+  { name = "Git", icon = "git", ctx = "work" },
+  { name = "Azure DevOps", ctx = "work" },
+  { name = "GitHub Actions", icon = "githubactions", ctx = "familiar" },
+  { name = "Docker", icon = "docker", ctx = "familiar" },
+  { name = "Java", icon = "openjdk", ctx = "academic" },
+]
+
+[[groups]]
+name = "Computer Science Foundations"
+color = "muted"
+tools = [
+  { name = "C / C++", icon = "cplusplus", ctx = "academic" },
+  { name = "OpenMP · MPI · Pthreads", ctx = "academic" },
+  { name = "Flex / Bison", ctx = "academic" },
+  { name = "MIPS Assembly", ctx = "academic" },
+  { name = "Graph theory · NetworkX", ctx = "academic" },
+  { name = "MILP · GRASP", ctx = "academic" },
+]
 
 # Selected open-source work. Academic projects stay secondary.
 [[projects]]

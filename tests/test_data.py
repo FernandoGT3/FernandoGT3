@@ -18,12 +18,14 @@ class CalendarTests(unittest.TestCase):
                 {"date": "2026-12-13", "contributionCount": 0, "contributionLevel": "NONE"},
                 {"date": "2026-12-14", "contributionCount": 5, "contributionLevel": "FOURTH_QUARTILE"},
             ]}]}}}}}
+        body["data"]["user"]["contributionsCollection"]["restrictedContributionsCount"] = 3
         cal = parse_calendar(body)
-        self.assertEqual((cal.total, cal.days[1].level, cal.longest_streak), (5, 4, 1))
+        self.assertEqual((cal.total, cal.days[1].level, cal.longest_streak, cal.private), (5, 4, 1, 3))
 
     def test_cache_round_trip(self):
         cal = sample_calendar()
         again = calendar_from_json(calendar_to_json(cal))
+        self.assertEqual(again.private, cal.private)
         self.assertEqual([(d.date, d.count, d.level) for d in again.days],
                          [(d.date, d.count, d.level) for d in cal.days])
 
@@ -34,8 +36,8 @@ class SchemaTests(unittest.TestCase):
 
     def test_typos_fail_loudly(self):
         bad = copy.deepcopy(load_profile())
-        bad["stack"][0]["tools"][0]["ctx"] = "professional"
-        bad["stack"][0]["tools"][0]["icon"] = "pyhton"
+        bad["groups"][0]["tools"][0]["ctx"] = "professional"
+        bad["groups"][0]["tools"][0]["icon"] = "pyhton"
         bad["person"]["linkedin"] = "linkedin.com/in/x"
         with self.assertRaises(ProfileError) as err:
             validate(bad)
@@ -51,3 +53,12 @@ class SchemaTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GovernanceTests(unittest.TestCase):
+    def test_usage_context_is_never_rendered(self):
+        from profile_pipeline.components import toolbox
+        from profile_pipeline.theme import LIGHT
+        svg = toolbox.toolbox(load_profile(), LIGHT)
+        for word in ("work", "research", "academic", "familiar"):
+            self.assertNotRegex(svg, rf">{word}<", word)

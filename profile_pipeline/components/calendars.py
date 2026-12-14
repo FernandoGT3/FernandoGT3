@@ -15,7 +15,7 @@ import colorsys
 import math
 
 from ..data import Calendar, Day
-from ..svg import PAD, WIDE, Svg, fmt, panel, rect, text
+from ..svg import COMPACT, PAD, WIDE, Svg, fmt, panel, rect, text
 from ..theme import Theme, mix, ramp
 
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
@@ -93,8 +93,11 @@ def _rainbow(t: float, dark: bool) -> str:
     return "#{:02x}{:02x}{:02x}".format(int(r * 255), int(g * 255), int(b * 255))
 
 
-def life(cal: Calendar, theme: Theme, tick: float = .32, variant: str = "identity") -> str:
-    cols, step, left = _grid(cal)
+def life(cal: Calendar, theme: Theme, tick: float = .32, variant: str = "identity", compact: bool = False) -> str:
+    W = COMPACT if compact else WIDE
+    if compact:  # last 26 weeks, bigger cells for narrow screens
+        cal = Calendar(cal.weeks[-26:], cal.source, cal.private)
+    cols, step, left = _grid(cal, W)
     cell = step - 3
     generations = cols  # one full sweep of the calendar per loop
     frames = life_frames(cal, generations)
@@ -105,12 +108,13 @@ def life(cal: Calendar, theme: Theme, tick: float = .32, variant: str = "identit
     spark_h = 40
     top_board = 0  # set after panel
     H = 52 + PAD + 7 * step + 18 + spark_h + 46
-    svg = Svg(WIDE, H, "My GitHub contribution calendar running as Conway's Game of Life",
+    svg = Svg(W, H, "My GitHub contribution calendar running as Conway's Game of Life",
               f"Each active day of the last year seeds a live cell; the calendar is re-streamed one week per "
               f"generation. Population ranges from {min(population)} to {max(population)} cells over {generations} generations.")
     svg.use_fonts("sans", "mono", "mono-medium")
-    top_board = panel(svg, theme, "life(calendar)", "conway's game of life · seeded by my last 365 days",
-                      "B3/S23 · torus")
+    top_board = panel(svg, theme, "life(calendar)",
+                      "last 26 weeks" if compact else "conway's game of life · seeded by my last 365 days",
+                      "B3/S23" if compact else "B3/S23 · torus")
     svg.style(
         f".idle{{fill:{theme.levels[0]}}}.c{{opacity:0}}.c.a{{opacity:1}}"
         f".cur{{fill:{theme.accent3};animation:sweep {dur:.2f}s steps({cols}) infinite}}"
@@ -178,9 +182,10 @@ def life(cal: Calendar, theme: Theme, tick: float = .32, variant: str = "identit
     digits = "".join(f'<text x="{left + 30}" y="{fy + i * 16}" class="mono w5 t13 gen">{i:02d}/{generations}</text>'
                      for i in range(generations))
     svg.add(f'<g clip-path="url(#oc)"><g class="odo">{digits}</g></g>')
-    svg.add(text(left + 90, fy, f"population {min(population)}–{max(population)} cells", "mono t12 lbl"))
-    svg.add(text(left + step * cols, fy, "a nod to Rainbow-Game-of-Life · C · OpenMP · MPI", "mono t12 lbl",
-                 text_anchor="end"))
+    svg.add(text(left + 90, fy, f"population {min(population)}–{max(population)}", "mono t12 lbl"))
+    if not compact:
+        svg.add(text(left + step * cols, fy, "one week of the calendar re-streamed per generation", "mono t12 lbl",
+                     text_anchor="end"))
     return svg.render()
 
 
@@ -224,10 +229,10 @@ def dag_grid(cal: Calendar, theme: Theme) -> str:
         "@keyframes pulse{50%{opacity:.15}}"
         f".stk{{fill:none;stroke:{theme.accent3};stroke-width:1.3}}"
     )
-    stats = [(f"{cal.total:,}", "contributions"), (str(cal.active_days), "active days"),
+    stats = [(f"{cal.total:,}", f"contributions · incl. {cal.private:,} private" if cal.private else "contributions"), (str(cal.active_days), "active days"),
              (f"{cal.longest_streak}d", "longest streak"), (cal.busiest_weekday[:3], "busiest weekday")]
     for i, (v, label) in enumerate(stats):
-        sx = left + i * 190
+        sx = left + i * 190 + (70 if i and cal.private else 0)
         svg.add(text(sx, y0 + 18, v, "sans w6 t22 kv"))
         svg.add(text(sx + len(v) * 13 + 8, y0 + 17, label, "sans t13 kl"))
 

@@ -7,6 +7,7 @@ from pathlib import Path
 
 CTX = {"work", "research", "academic", "familiar"}
 BRANCHES = {"career", "education", "research"}
+COLORS = {"accent", "accent2", "accent3", "muted"}
 
 
 class ProfileError(ValueError):
@@ -22,7 +23,7 @@ def validate(profile: dict) -> dict:
     errors: list[str] = []
     icons = json.loads((Path(__file__).with_name("icons.json")).read_text(encoding="utf-8"))
     p = profile.get("person", {})
-    for key in ("name", "initials", "handle", "headline", "statement", "linkedin"):
+    for key in ("name", "initials", "handle", "kicker", "statement", "linkedin"):
         _need(key in p, f"person.{key} is required", errors)
     _need(str(p.get("linkedin", "")).startswith("https://www.linkedin.com/"), "person.linkedin must be a LinkedIn URL", errors)
     _need(1 <= len(profile.get("status", [])) <= 3, "status: 1 to 3 entries", errors)
@@ -32,8 +33,12 @@ def validate(profile: dict) -> dict:
     for b in profile.get("path", []):
         _need(b.get("branch") in BRANCHES, f"path.branch {b.get('branch')!r} unknown", errors)
         _need(bool(b.get("commits")), f"path {b.get('branch')!r} needs commits", errors)
-    for s in profile.get("stack", []):
-        for t in s.get("tools", []):
+    _need(bool(profile.get("readme", {}).get("intro")), "readme.intro is required", errors)
+    _need(3 <= len(profile.get("groups", [])) <= 6, "groups: 3 to 6 domains", errors)
+    for g in profile.get("groups", []):
+        _need(g.get("color") in COLORS, f"group {g.get('name')!r}: color must be one of {sorted(COLORS)}", errors)
+        _need(bool(g.get("tools")), f"group {g.get('name')!r} needs tools", errors)
+        for t in g.get("tools", []):
             _need(t.get("ctx", "work") in CTX, f"{t.get('name')}: ctx must be one of {sorted(CTX)}", errors)
             if "icon" in t:
                 _need(t["icon"] in icons, f"{t['name']}: icon {t['icon']!r} not in icons.json", errors)

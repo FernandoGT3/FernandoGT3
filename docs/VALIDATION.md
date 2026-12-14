@@ -46,7 +46,7 @@ differently.
 
 ## 5. Performance
 
-- [ ] Browser dev tools → Network → Img: ≈ 320 kB of SVG on load (≈ 460 kB with the details open).
+- [ ] Browser dev tools → Network → Img: ≈ 480 kB of SVG on desktop (both theme variants are fetched), ≈ 0.7 MB in total.
 
 ## 6. Merge (only with the owner's approval)
 

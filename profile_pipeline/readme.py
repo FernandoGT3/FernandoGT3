@@ -32,7 +32,7 @@ def _variant(name: str, mode: str, alt: str, base: str, size: str) -> str:
     (honoured by GitHub's own stylesheet, independent of the OS theme); width
     switching uses a plain <picture> media query evaluated by the browser."""
     tag = f"#gh-{mode}-mode-only"
-    img = f'<img alt="{alt}" src="{base}{name}-{mode}.svg{tag}" {size} loading="lazy">'
+    img = f'<img alt="{alt}" src="{base}{name}-{mode}.svg{tag}" {size}>'
     if name not in HAS_COMPACT:
         return img
     return (f'<picture><source media="(max-width: 600px)" srcset="{base}{name}-compact-{mode}.svg{tag}">'

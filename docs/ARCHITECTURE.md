@@ -76,8 +76,9 @@ Every image is written twice, with GitHub's `#gh-light-mode-only` and
 not match the theme chosen on GitHub. `<picture>` with `prefers-color-scheme`
 is deliberately **not** used: since late 2026 GitHub's repository view no
 longer rewrites those queries, so they follow the operating-system theme
-instead of GitHub's (community discussion #210983). Both variants carry
-`loading="lazy"`, so a browser that honours it does not fetch the hidden one.
+instead of GitHub's (community discussion #210983). GitHub strips
+`loading="lazy"`, so the browser downloads both variants; this is accounted
+for in the weight budget.
 
 `hero`, `toolbox`, `path`, `aries`, `life` and `colophon` also exist in a
 480 px **compact** layout. Each theme variant is wrapped in a `<picture>` whose
@@ -94,8 +95,9 @@ it needs no GitHub support, and a client that ignores it shows the wide image.
 * Text and muted text ≥ 4.5:1 contrast on every surface; nothing below 12 px.
 * No scripts, event handlers or external resources. Fonts are subset and
   embedded; icons are inline paths (simple-icons, CC0).
-* Budgets: 120 kB per file (260 kB for Life); the README loads ≈ 320 kB of
-  images by default (≈ 460 kB with the collapsed section open).
+* Budgets: 120 kB per file (260 kB for Life). Measured with the real calendar,
+  the README loads ≈ 480 kB of SVG on desktop (both theme variants), ≈ 360 kB
+  on phones, ≈ 0.7 MB including the collapsed section.
 
 ## Running locally
 

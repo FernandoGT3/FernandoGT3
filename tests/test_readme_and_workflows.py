@@ -17,23 +17,19 @@ class ReadmeTests(unittest.TestCase):
         built = {f"{s.name}-{m}.svg" for s in SPECS for m in ("light", "dark")}
         built |= {f"colophon{c}-{m}.svg" for c in ("", "-compact") for m in ("light", "dark")}
         built |= {"snake-light.svg", "snake-dark.svg"}
-        refs = set(re.findall(r'(?:src|srcset)="B/([^"#]+)#gh-(?:light|dark)-mode-only"', self.md))
+        refs = set(re.findall(r'(?:src|srcset)="B/([^"]+)"', self.md))
         self.assertTrue(refs)
         self.assertLessEqual(refs, built, refs - built)
 
-    def test_every_image_has_alt_text_and_both_themes(self):
+    def test_exactly_one_image_per_picture(self):
+        # Never two <img> for the same visual: that duplicated panels on the profile page.
+        self.assertNotIn("mode-only", self.md)
+        self.assertEqual(self.md.count("<img "), self.md.count("<picture>"))
         self.assertNotIn('alt=""', self.md)
-        imgs = re.findall(r"<img [^>]*>", self.md)
-        light = [i for i in imgs if "#gh-light-mode-only" in i]
-        dark = [i for i in imgs if "#gh-dark-mode-only" in i]
-        self.assertEqual(len(light) + len(dark), len(imgs))
-        self.assertEqual(len(light), len(dark))
-        self.assertNotIn("prefers-color-scheme", self.md)  # OS theme would override GitHub's
-
-    def test_sources_match_their_image_theme(self):
         for pic in re.findall(r"<picture>.*?</picture>", self.md, flags=re.S):
-            modes = set(re.findall(r"-(light|dark)(?:\.svg)", pic))
-            self.assertEqual(len(modes), 1, pic)
+            self.assertEqual(pic.count("<img "), 1)
+            self.assertIn('media="(prefers-color-scheme: dark)"', pic)
+            self.assertNotIn("(prefers-color-scheme: dark) and", pic)  # width first: benign failure mode
 
     def test_sections_are_native_headings(self):
         headings = re.findall(r"^## .*> ([^<>\n]+)$", self.md, flags=re.M)

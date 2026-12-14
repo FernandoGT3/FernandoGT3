@@ -1,0 +1,140 @@
+# Single source of truth for the profile.
+# Every generated SVG reads its text from here, so updating a role, a tool or a
+# link means editing this file only. The workflow rebuilds the artifacts.
+
+[person]
+name = "Luiz Fernando Moloni"
+short_name = "Luiz Moloni"
+handle = "FernandoGT3"
+headline = "Data Engineering · AI · Cloud"
+tagline = "Building data platforms, cloud pipelines and LLM-powered systems."
+location = "Brazil"
+linkedin = "https://www.linkedin.com/in/luiz-fernando-moloni-ab9021204/"
+
+[current]
+role = "Big Data Analyst"
+company = "Vivo (Telefônica Brasil)"
+
+# Order matters (oldest first). No dates on purpose: add them only when confirmed.
+[[experience]]
+company = "FiBrasil"
+area = "Architecture · Data Analytics · Data Engineering"
+
+[[experience]]
+company = "Vivo (Telefônica Brasil)"
+area = "Big Data Analyst"
+
+[[education]]
+degree = "B.Sc. Science and Technology"
+school = "UNIFESP"
+status = "completed"
+
+[[education]]
+degree = "B.Sc. Computer Science"
+school = "UNIFESP"
+status = "final stage · 2026"
+
+[research]
+name = "ARIES"
+summary = "LLM-based multi-agent system for digital surveillance of antimicrobial resistance (One Health)"
+pillars = ["multi-source data acquisition", "multi-agent architecture", "LLMs", "automation", "cloud infrastructure", "experimental evaluation"]
+
+focus = [
+  "Data Engineering",
+  "Big Data & Analytics",
+  "Artificial Intelligence",
+  "Cloud Computing",
+  "LLMs & Multi-Agent Systems",
+  "Data Architecture",
+  "Software Engineering",
+  "Automation & CI/CD",
+]
+
+# The stack is drawn as a data platform: each stage lists the tools used along the way.
+# `icon` is a key of profile_pipeline/icons.json; when absent a monogram is drawn.
+[[stack]]
+stage = "Languages"
+tools = [
+  { name = "Python", icon = "python" },
+  { name = "SQL" },
+  { name = "C / C++", icon = "cplusplus" },
+  { name = "Java", icon = "openjdk" },
+]
+
+[[stack]]
+stage = "Process"
+tools = [
+  { name = "Apache Spark", short = "Spark", icon = "apachespark" },
+  { name = "PySpark", icon = "apachespark" },
+  { name = "Dataproc", icon = "googledataproc", gcp = true },
+  { name = "Databricks", icon = "databricks" },
+]
+
+[[stack]]
+stage = "Orchestrate"
+tools = [
+  { name = "Apache Airflow", short = "Airflow", icon = "apacheairflow" },
+  { name = "Cloud Composer", short = "Composer", icon = "googlecloudcomposer", gcp = true },
+]
+
+[[stack]]
+stage = "Store"
+tools = [
+  { name = "BigQuery", icon = "googlebigquery", gcp = true },
+  { name = "Cloud Storage", short = "GCS", icon = "googlecloudstorage", gcp = true },
+  { name = "PostgreSQL", icon = "postgresql" },
+  { name = "Oracle" },
+]
+
+[[stack]]
+stage = "AI"
+tools = [
+  { name = "Vertex AI", gcp = true },
+  { name = "Gemini", icon = "googlegemini", gcp = true },
+  { name = "LLM Agents" },
+]
+
+[[stack]]
+stage = "Serve"
+tools = [
+  { name = "Power BI" },
+  { name = "Dashboards" },
+]
+
+[[stack]]
+stage = "Ship"
+tools = [
+  { name = "Git", icon = "git" },
+  { name = "Docker", icon = "docker" },
+  { name = "GitHub Actions", icon = "githubactions" },
+  { name = "Azure DevOps" },
+]
+
+# Public, open-source work worth showing (academic projects stay secondary).
+[[projects]]
+name = "vehicle-parts-graph"
+repo = "FernandoGT3/vehicle-parts-graph"
+kind = "Network science"
+blurb = "Supply-chain resilience with graph theory: communities, centralities and cascading-failure simulation."
+stack = ["Python", "NetworkX", "LaTeX"]
+
+[[projects]]
+name = "Compiler"
+repo = "FernandoGT3/Compiler"
+kind = "Compilers"
+blurb = "A compiler for C- with Flex/Bison: AST, symbol table, semantic analysis and code generation."
+stack = ["C", "Flex", "Bison"]
+
+[[projects]]
+name = "Rainbow Game of Life"
+repo = "FernandoGT3/Rainbow-Game-of-Life"
+kind = "HPC"
+blurb = "Serial vs. Pthreads vs. OpenMP implementations with timing; MPI version with domain decomposition."
+stack = ["C", "OpenMP", "Pthreads", "MPI"]
+
+[[projects]]
+name = "CleanMIPS"
+repo = "BSVerdi/projeto-AOC"
+kind = "Computer architecture"
+blurb = "Robot-vacuum simulator in MIPS Assembly with a bitmap-display HUD."
+stack = ["MIPS Assembly", "MARS"]

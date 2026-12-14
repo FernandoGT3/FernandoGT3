@@ -1,17 +1,20 @@
 # Release and rollback
 
+> First release: December 2026. Safety branches `profile-legacy` (previous `main`) and
+> `output-legacy` (previous images) were created before the merge.
+
 Publishing the redesign means merging `claude/nice-mendel-qcox3s` into `main`.
 Nothing below runs without the owner's approval.
 
 ## Before the merge
 
 1. **Validate the preview** on GitHub: [VALIDATION.md](VALIDATION.md), section 2.
-2. **Keep a way back.** Tag the current profile and keep a copy of the old images:
+2. **Keep a way back.** Save the current profile and its images in two branches
+   (a tag works too, where tags can be pushed):
 
    ```bash
    git fetch origin main output
-   git tag profile-legacy origin/main
-   git push origin profile-legacy
+   git push origin origin/main:refs/heads/profile-legacy
    git push origin origin/output:refs/heads/output-legacy
    ```
 
@@ -63,7 +66,7 @@ Open a pull request from the branch to `main` and use **Squash and merge**:
 | A wrong text or tool | Edit `profile.toml`, regenerate the README, push. The images rebuild on push. |
 | A broken image or a failed build | `output` keeps the last good build, because a failed run publishes nothing. Fix it and push, or re-run **profile**. |
 | Go back to the previous profile | `git revert <squash-commit>` on `main` and push. This restores the old README and `cobrinha.yml` and removes the new workflows. Then restore the old images with `git push -f origin origin/output-legacy:refs/heads/output`. |
-| README only, keep the automation | `git checkout profile-legacy -- README.md`, commit, push. |
+| README only, keep the automation | `git checkout origin/profile-legacy -- README.md`, commit, push. |
 
 The old profile had its own problems: an empty snake, external stats cards and
 e-mail addresses in plain text. Use it as a fallback, not as the target.

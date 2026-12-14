@@ -1,4 +1,4 @@
-# Validation on GitHub (before merging)
+# Validation on GitHub
 
 Local previews use Chromium and sample data. These checks need GitHub itself.
 Run them after pushing `claude/nice-mendel-qcox3s`; nothing here touches `main`.
@@ -10,7 +10,7 @@ Run them after pushing `claude/nice-mendel-qcox3s`; nothing here touches `main`.
 - [ ] Branch `output-preview` exists, holds one commit, about 40 SVGs plus `calendar.json` and `manifest.json`.
 - [ ] `calendar.json` has 365+ days and `"source": "github"` (real data, not the sample).
 
-## 2. Rendering (open `preview/README.md` on the branch)
+## 2. Rendering (on a branch: generate `preview/README.md` as described in ARCHITECTURE.md and open it; after release: the profile page)
 
 | Check | Desktop light | Desktop dark | Phone |
 |:--|:--|:--|:--|

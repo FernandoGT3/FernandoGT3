@@ -83,7 +83,6 @@ def compose(profile: dict, base: str, blob: str = "") -> str:
 
         heading("load", base),
         picture("aries", f'{res["name"]} research, conceptual overview: ' + " → ".join(res["stages"]), base),
-        f'**{res["name"]}** · <sub>{res["tag"].upper()}</sub><br>{res["summary"]} Conceptual overview only.',
         _projects(profile),
 
         heading("observe", base),

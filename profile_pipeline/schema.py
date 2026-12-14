@@ -48,7 +48,7 @@ def validate(profile: dict) -> dict:
         _need(isinstance(pr.get("confirmed", True), bool), f"project {pr.get('name')!r}: confirmed must be true/false", errors)
         for link in pr.get("links", []):
             _need({"label", "repo"} <= set(link), f"project {pr.get('name')!r}: links need label and repo", errors)
-    _need("tag" in profile.get("research", {}), "research.tag is required", errors)
+
     r = profile.get("research", {})
     _need(len(r.get("stages", [])) == 3, "research.stages: exactly 3", errors)
     if errors:

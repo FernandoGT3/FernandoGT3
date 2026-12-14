@@ -71,8 +71,7 @@ commits = ["ARIES — LLM multi-agent surveillance of antimicrobial resistance"]
 # Conceptual only: no internal data, results or implementation details.
 [research]
 name = "ARIES"
-tag = "Research · private repository"
-summary = "An LLM multi-agent system for digital surveillance of antimicrobial resistance under the One Health approach: multi-source data acquisition and processing, orchestrated agents, automation, cloud infrastructure and experimental evaluation."
+summary = "A digital-surveillance system for antimicrobial resistance under the One Health approach."
 stages = ["heterogeneous sources", "LLM multi-agent system", "One Health surveillance"]
 layers = ["data acquisition & processing", "automation", "cloud infrastructure", "experimental evaluation"]
 
@@ -139,23 +138,23 @@ tools = [
   { name = "MILP · GRASP", ctx = "academic" },
 ]
 
-# Selected work for "Research & projects". Rendered as one bordered card per row,
-# grouped by `group` in file order. `repo` adds a link (omit it for private work).
-# `tag` is the small label (kind · visibility · collaboration).
-# `confirmed = false` keeps an entry out of the README: corporate work is only
-# published once its disclosure is authorized by the companies involved, not
-# just by the owner.
+# Selected work for "Research & selected work": one bordered card per row,
+# grouped by `group` in file order. `name` is a display name (independent of the
+# repository name); `repo` adds a link (omit it for private work); `tag` is the
+# small label (kind · visibility · collaboration).
+# This file is public: never write descriptions of corporate or confidential work
+# here. `confirmed = false` only hides an entry from the README, not from the
+# repository.
 [[projects]]
-group = "Professional work"
-name = "Data & AI engineering on Google Cloud"
-tag = "Professional · private repositories"
-blurb = "Agentic LLM applications with Vertex AI and Gemini, natural-language access to analytical data, event-driven ingestion into BigQuery and analytics applications for telecom operations."
-stack = ["Python", "Vertex AI", "Gemini", "BigQuery", "Cloud Run", "Terraform"]
-confirmed = false  # pending authorization from the companies involved
+group = "Research & Artificial Intelligence"
+name = "ARIES"
+tag = "Research · private repository"
+blurb = "An LLM multi-agent system for digital surveillance of antimicrobial resistance under the One Health approach: multi-source data acquisition and processing, orchestrated agents, automation, cloud infrastructure and experimental evaluation. Conceptual overview only."
+stack = ["Python", "LLMs", "Multi-agent systems"]
 
 [[projects]]
 group = "Data & algorithms"
-name = "vehicle-parts-graph"
+name = "Vehicle Parts Graph"
 repo = "FernandoGT3/vehicle-parts-graph"
 tag = "Network science"
 blurb = "Vehicle–part sharing modelled as bipartite and projected graphs to study supply-chain resilience: communities, centralities, k-cores and cascading-failure simulation, with a LaTeX paper."
@@ -163,7 +162,7 @@ stack = ["Python", "NetworkX", "LaTeX"]
 
 [[projects]]
 group = "Data & algorithms"
-name = "Order picking"
+name = "Order Picking Optimization"
 repo = "raphaelmoraes-petlove/order_picking"
 tag = "Operations research · co-authored"
 blurb = "Warehouse order picking on masked real-world data: an exact MILP model compared with a GRASP metaheuristic. Paper co-authored with C. Bonani and R. Moraes."
@@ -180,7 +179,7 @@ links = [{ label = "MPI version", repo = "FernandoGT3/game_of_life_with_MPI" }]
 
 [[projects]]
 group = "Systems & HPC"
-name = "Compiler"
+name = "C- Compiler"
 repo = "FernandoGT3/Compiler"
 tag = "Compilers"
 blurb = "A compiler for C-, a subset of C, built with Flex and Bison: AST, symbol table, semantic analysis and three-address code generation."

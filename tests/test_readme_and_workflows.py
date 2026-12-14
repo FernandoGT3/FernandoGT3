@@ -35,7 +35,7 @@ class ReadmeTests(unittest.TestCase):
 
     def test_sections_are_native_headings(self):
         headings = re.findall(r"^## .*> ([^<>\n]+)$", self.md, flags=re.M)
-        self.assertEqual(headings, ["About", "Toolbox & trajectory", "Research & projects", "Activity", "Behind this page"])
+        self.assertEqual(headings, ["About", "Toolbox & trajectory", "Research & selected work", "Activity", "Behind this page"])
 
     def test_intro_is_text_not_image(self):
         for paragraph in load_profile()["readme"]["intro"]:
@@ -49,6 +49,12 @@ class ReadmeTests(unittest.TestCase):
             self.assertNotIn(name, self.md)
         for name in shown:
             self.assertIn(name, self.md)
+
+    def test_no_corporate_project_descriptions_in_public_config(self):
+        # profile.toml is public: confirmed=false hides an entry from the README, not from the repo.
+        text = (ROOT / "profile.toml").read_text(encoding="utf-8").lower()
+        for term in ('group = "professional', "telecom", "ticket", "triage", "ingestion into bigquery", "cloud run"):
+            self.assertNotIn(term, text)
 
     def test_private_projects_have_no_link(self):
         for p in load_profile()["projects"]:

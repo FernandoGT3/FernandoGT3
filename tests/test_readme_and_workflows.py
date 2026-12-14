@@ -41,6 +41,20 @@ class ReadmeTests(unittest.TestCase):
         for paragraph in load_profile()["readme"]["intro"]:
             self.assertIn(paragraph, self.md)
 
+    def test_unconfirmed_projects_are_never_published(self):
+        profile = load_profile()
+        hidden = [p["name"] for p in profile["projects"] if not p.get("confirmed", True)]
+        shown = [p["name"] for p in profile["projects"] if p.get("confirmed", True)]
+        for name in hidden:
+            self.assertNotIn(name, self.md)
+        for name in shown:
+            self.assertIn(name, self.md)
+
+    def test_private_projects_have_no_link(self):
+        for p in load_profile()["projects"]:
+            if "private" in p["tag"].lower():
+                self.assertNotIn("repo", p, p["name"])
+
     def test_contact_is_linkedin_only(self):
         self.assertNotRegex(self.md, r"[\w.+-]+@[\w-]+\.[\w.]+")
         self.assertNotIn("instagram", self.md.lower())

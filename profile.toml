@@ -71,7 +71,8 @@ commits = ["ARIES — LLM multi-agent surveillance of antimicrobial resistance"]
 # Conceptual only: no internal data, results or implementation details.
 [research]
 name = "ARIES"
-summary = "A digital-surveillance system for antimicrobial resistance under the One Health approach."
+tag = "Research · private repository"
+summary = "An LLM multi-agent system for digital surveillance of antimicrobial resistance under the One Health approach: multi-source data acquisition and processing, orchestrated agents, automation, cloud infrastructure and experimental evaluation."
 stages = ["heterogeneous sources", "LLM multi-agent system", "One Health surveillance"]
 layers = ["data acquisition & processing", "automation", "cloud infrastructure", "experimental evaluation"]
 
@@ -138,31 +139,49 @@ tools = [
   { name = "MILP · GRASP", ctx = "academic" },
 ]
 
-# Selected open-source work. Academic projects stay secondary.
+# Selected work for "Research & projects". Rendered as one bordered card per row,
+# grouped by `group` in file order. `repo` adds a link (omit it for private work).
+# `tag` is the small label (kind · visibility · collaboration).
+# `confirmed = false` keeps an entry out of the README: corporate work is only
+# published once its disclosure is authorized by the companies involved, not
+# just by the owner.
 [[projects]]
+group = "Professional work"
+name = "Data & AI engineering on Google Cloud"
+tag = "Professional · private repositories"
+blurb = "Agentic LLM applications with Vertex AI and Gemini, natural-language access to analytical data, event-driven ingestion into BigQuery and analytics applications for telecom operations."
+stack = ["Python", "Vertex AI", "Gemini", "BigQuery", "Cloud Run", "Terraform"]
+confirmed = false  # pending authorization from the companies involved
+
+[[projects]]
+group = "Data & algorithms"
 name = "vehicle-parts-graph"
 repo = "FernandoGT3/vehicle-parts-graph"
-kind = "Network science"
-blurb = "Supply-chain resilience with graph theory: communities, centralities and cascading-failure simulation."
+tag = "Network science"
+blurb = "Vehicle–part sharing modelled as bipartite and projected graphs to study supply-chain resilience: communities, centralities, k-cores and cascading-failure simulation, with a LaTeX paper."
 stack = ["Python", "NetworkX", "LaTeX"]
 
 [[projects]]
-name = "Compiler"
-repo = "FernandoGT3/Compiler"
-kind = "Compilers"
-blurb = "A compiler for C-, a subset of C, built with Flex and Bison: AST, symbol table, semantic analysis and three-address code generation."
-stack = ["C", "Flex", "Bison"]
-
-[[projects]]
-name = "Rainbow Game of Life"
-repo = "FernandoGT3/Rainbow-Game-of-Life"
-kind = "HPC"
-blurb = "A colorful variant of Conway's Game of Life in C, with serial, Pthreads and OpenMP versions and timing measurements."
-stack = ["C", "Pthreads", "OpenMP"]
-
-[[projects]]
+group = "Data & algorithms"
 name = "Order picking"
 repo = "raphaelmoraes-petlove/order_picking"
-kind = "Operations research · co-authored"
-blurb = "Warehouse picking optimization comparing an exact MILP model with a GRASP metaheuristic (paper co-authored with C. Bonani and R. Moraes)."
+tag = "Operations research · co-authored"
+blurb = "Warehouse order picking on masked real-world data: an exact MILP model compared with a GRASP metaheuristic. Paper co-authored with C. Bonani and R. Moraes."
 stack = ["Python", "MILP", "GRASP"]
+
+[[projects]]
+group = "Systems & HPC"
+name = "Parallel Game of Life"
+repo = "FernandoGT3/Rainbow-Game-of-Life"
+tag = "Parallel computing"
+blurb = "Conway's Game of Life in C from serial to Pthreads and OpenMP with timing measurements, plus an MPI version with domain decomposition and boundary-row exchange (team project)."
+stack = ["C", "Pthreads", "OpenMP", "MPI"]
+links = [{ label = "MPI version", repo = "FernandoGT3/game_of_life_with_MPI" }]
+
+[[projects]]
+group = "Systems & HPC"
+name = "Compiler"
+repo = "FernandoGT3/Compiler"
+tag = "Compilers"
+blurb = "A compiler for C-, a subset of C, built with Flex and Bison: AST, symbol table, semantic analysis and three-address code generation."
+stack = ["C", "Flex", "Bison"]

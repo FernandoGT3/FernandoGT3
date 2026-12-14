@@ -41,7 +41,7 @@ flowchart LR
 | *(header)* | — | `hero`: identity line, name, statement, three status lines, focus areas as a graph |
 | About | 01 · extract | Intro (Markdown text) and LinkedIn button |
 | Toolbox & trajectory | 02 · transform | `toolbox` grouped by domain; `path` as `git log --graph --topo-order` |
-| Research & projects | 03 · load | `aries` concept map; selected projects (HTML table) |
+| Research & projects | 03 · load | `aries` concept map and caption; selected work as one bordered card per row, grouped by domain (native HTML table) |
 | Activity | 04 · observe | `life` (signature); `<details>` with `dag` and `snake`; link to the rainbow edition |
 | Behind this page | 05 · orchestrate | `colophon`: the pipeline that built the page |
 
@@ -169,6 +169,7 @@ check on GitHub, run **profile** manually on the branch (publishes
 | Task | How |
 |:--|:--|
 | Change a role, status line, tool, project or the intro | Edit `profile.toml`, run `python -m profile_pipeline readme`, push. The images rebuild on push |
+| Add or hide a project | Add a `[[projects]]` entry (`group`, `name`, `tag`, `blurb`, `stack`, optional `repo` and `links`); omit `repo` for private work. Corporate work stays `confirmed = false` until the companies authorize its disclosure; unconfirmed entries are never rendered (tested) |
 | Add a tool icon | Add the simple-icons path to `profile_pipeline/icons.json`, then reference its key in `profile.toml` |
 | Update dependencies | Edit `requirements.in`, run `pip-compile --generate-hashes --strip-extras requirements.in`; or merge the Dependabot pull request |
 | Change colors | `profile_pipeline/theme.py` (the tests check contrast), plus the snake colors in `profile.yml` (a test checks they match) |
@@ -188,6 +189,7 @@ check on GitHub, run **profile** manually on the branch (publishes
 | Tools grouped by domain; usage context kept private | Precise without proficiency claims; governance stays in the config |
 | Trajectory as `git log --topo-order` without dates | Shows the path without inventing a chronology |
 | Life as the only calendar view open by default | Four views of one dataset would be redundant |
+| Projects as single-column cards grouped by domain | Compared with the two-column table (cramped on phones) and a plain list (generic); closest to the D2 panels |
 
 ## Validation results (December 2026)
 

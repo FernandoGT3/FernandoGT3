@@ -21,12 +21,11 @@ Run them after pushing `claude/nice-mendel-qcox3s`; nothing here touches `main`.
 | Headings show the stage badge and appear in the outline menu (☰) | [ ] | [ ] | [ ] |
 | `<details>` opens and shows the Airflow grid and the snake | [ ] | [ ] | [ ] |
 | "rainbow" link opens the rainbow Life | [ ] | [ ] | [ ] |
-| **Compact images are served** below 600 px (hero becomes vertical) | — | — | [ ] |
 
-Each image is a single `<picture>`, so a panel can never appear twice. If the compact images are not served (the app ignores
-`media="(max-width: 600px)"`), nothing breaks: the wide image is shown.
-Decide then whether the wide images are legible enough or whether the compact
-layout should become the only layout for the text-heavy panels.
+Each image is a single `<picture>` with only the theme query, so a panel can
+never appear twice and desktop always gets the wide layout. On phones the wide
+images are scaled down. Check that the profile page and the README file view
+look the same.
 
 Phone: test both the mobile browser and the GitHub app; they render READMEs
 differently.

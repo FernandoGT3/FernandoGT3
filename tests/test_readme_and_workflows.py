@@ -109,6 +109,11 @@ class WorkflowTests(unittest.TestCase):
         publish = self.profile[self.profile.index("  publish:"):]
         self.assertIn("if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'", publish)
 
+    def test_output_check_covers_readme_references(self):
+        check = self.profile[self.profile.index("name: Check the output"):]
+        self.assertIn("README references missing images", check)
+        self.assertNotRegex(check.split("upload-artifact")[0], r"-ge \d+")  # no magic file counts
+
     def test_cron_runs_once_a_day(self):
         cron = re.search(r'cron:\s*"([^"]+)"', self.profile).group(1).split()
         self.assertTrue(cron[0].isdigit() and cron[1].isdigit(), cron)

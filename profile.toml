@@ -1,0 +1,168 @@
+# Single source of truth for the profile.
+# Every generated SVG and the README itself read their words from here.
+# Rule: nothing goes in that is not confirmed (no invented dates, titles,
+# proficiency levels, results or internal details). Computer Science: coursework
+# completed in December 2026; do not write "B.Sc." until the degree is conferred.
+
+# Focus areas shown as the graph in the header: [long name, short label].
+focus = [
+  ["Data Engineering", "Data Eng"],
+  ["Big Data & Analytics", "Big Data"],
+  ["Artificial Intelligence", "AI"],
+  ["Cloud Computing", "Cloud"],
+  ["LLMs & Multi-Agent Systems", "LLM Agents"],
+  ["Data Architecture", "Data Arch"],
+  ["Software Engineering", "Software"],
+  ["Automation & CI/CD", "CI/CD"],
+]
+
+[person]
+name = "Luiz Fernando Moloni"
+initials = "LM"
+handle = "FernandoGT3"
+# Small line above the name.
+kicker = "data engineering · artificial intelligence · cloud computing"
+# Main statement, one entry per line. Alternatives considered:
+#   "Building at the intersection of Data, AI and Cloud."
+#   "Computer Science, Data Engineering and Artificial Intelligence."
+statement = ["Engineering data systems", "and intelligent solutions."]
+linkedin = "https://www.linkedin.com/in/luiz-fernando-moloni-ab9021204/"
+
+[[status]]
+key = "now"
+value = "Big Data Analyst · Vivo (Telefônica Brasil)"
+
+[[status]]
+key = "research"
+value = "LLM multi-agent systems · ARIES"
+
+[[status]]
+key = "education"
+value = "Computer Science · UNIFESP · completed 2026"
+
+# README prose (Markdown). The page structure lives in profile_pipeline/readme.py.
+[readme]
+intro = [
+  "I work where data engineering, AI and cloud meet. Day to day, that means large-scale data at **Vivo (Telefônica Brasil)**. At **UNIFESP**, where I completed my Computer Science coursework in 2026, my research (**ARIES**, One Health) explores how LLM-based multi-agent systems can support antimicrobial-resistance surveillance.",
+  "I care about reliable data platforms, clear architecture and AI applied to real problems. Most of my professional work lives in private repositories, so what you see here is research, study projects and this profile itself.",
+]
+
+# The trajectory, as git branches. Only the order *inside* a branch is
+# meaningful; the graph is drawn in topological order, never as a timeline.
+[[path]]
+branch = "career"
+commits = [  # newest first
+  "Big Data Analyst @ Vivo (Telefônica Brasil)",
+  "Architecture · Data Analytics · Data Engineering @ FiBrasil",
+]
+
+[[path]]
+branch = "education"
+commits = [
+  "Computer Science — UNIFESP · coursework completed, 2026",
+  "B.Sc. Science and Technology — UNIFESP",
+]
+
+[[path]]
+branch = "research"
+from = "Computer Science — UNIFESP · coursework completed, 2026"
+commits = ["ARIES — LLM multi-agent surveillance of antimicrobial resistance"]
+
+# Conceptual only: no internal data, results or implementation details.
+[research]
+name = "ARIES"
+summary = "A digital-surveillance system for antimicrobial resistance under the One Health approach."
+stages = ["heterogeneous sources", "LLM multi-agent system", "One Health surveillance"]
+layers = ["data acquisition & processing", "automation", "cloud infrastructure", "experimental evaluation"]
+
+# Toolbox, shown publicly grouped by domain. `ctx` is internal governance only
+# (never rendered): where the tool was used.
+#   work · research · academic · familiar
+# `icon` is a key of profile_pipeline/icons.json; `gcp` marks Google Cloud services.
+[[groups]]
+name = "Data Engineering & Big Data"
+color = "accent"
+tools = [
+  { name = "Python", icon = "python", ctx = "work" },
+  { name = "SQL", ctx = "work" },
+  { name = "Apache Spark", icon = "apachespark", ctx = "work" },
+  { name = "PySpark", icon = "apachespark", ctx = "work" },
+  { name = "Apache Airflow", icon = "apacheairflow", ctx = "work" },
+  { name = "Oracle", ctx = "work" },
+  { name = "PostgreSQL", icon = "postgresql", ctx = "academic" },
+  { name = "Power BI", ctx = "work" },
+]
+
+[[groups]]
+name = "Cloud Computing & Data Platforms"
+color = "accent"
+tools = [
+  { name = "Google Cloud", icon = "googlecloud", ctx = "work" },
+  { name = "BigQuery", icon = "googlebigquery", gcp = true, ctx = "work" },
+  { name = "Cloud Storage", icon = "googlecloudstorage", gcp = true, ctx = "work" },
+  { name = "Dataproc", icon = "googledataproc", gcp = true, ctx = "work" },
+  { name = "Cloud Composer", icon = "googlecloudcomposer", gcp = true, ctx = "work" },
+  { name = "Databricks", icon = "databricks", ctx = "familiar" },
+]
+
+[[groups]]
+name = "Artificial Intelligence & Machine Learning"
+color = "accent2"
+tools = [
+  { name = "Vertex AI", gcp = true, ctx = "research" },
+  { name = "Gemini", icon = "googlegemini", ctx = "research" },
+  { name = "LLMs", ctx = "research" },
+  { name = "Multi-agent systems", ctx = "research" },
+]
+
+[[groups]]
+name = "Software Engineering & Automation"
+color = "accent3"
+tools = [
+  { name = "Git", icon = "git", ctx = "work" },
+  { name = "Azure DevOps", ctx = "work" },
+  { name = "GitHub Actions", icon = "githubactions", ctx = "familiar" },
+  { name = "Docker", icon = "docker", ctx = "familiar" },
+  { name = "Java", icon = "openjdk", ctx = "academic" },
+]
+
+[[groups]]
+name = "Computer Science Foundations"
+color = "muted"
+tools = [
+  { name = "C / C++", icon = "cplusplus", ctx = "academic" },
+  { name = "OpenMP · MPI · Pthreads", ctx = "academic" },
+  { name = "Flex / Bison", ctx = "academic" },
+  { name = "MIPS Assembly", ctx = "academic" },
+  { name = "Graph theory · NetworkX", ctx = "academic" },
+  { name = "MILP · GRASP", ctx = "academic" },
+]
+
+# Selected open-source work. Academic projects stay secondary.
+[[projects]]
+name = "vehicle-parts-graph"
+repo = "FernandoGT3/vehicle-parts-graph"
+kind = "Network science"
+blurb = "Supply-chain resilience with graph theory: communities, centralities and cascading-failure simulation."
+stack = ["Python", "NetworkX", "LaTeX"]
+
+[[projects]]
+name = "Compiler"
+repo = "FernandoGT3/Compiler"
+kind = "Compilers"
+blurb = "A compiler for C-, a subset of C, built with Flex and Bison: AST, symbol table, semantic analysis and three-address code generation."
+stack = ["C", "Flex", "Bison"]
+
+[[projects]]
+name = "Rainbow Game of Life"
+repo = "FernandoGT3/Rainbow-Game-of-Life"
+kind = "HPC"
+blurb = "A colorful variant of Conway's Game of Life in C, with serial, Pthreads and OpenMP versions and timing measurements."
+stack = ["C", "Pthreads", "OpenMP"]
+
+[[projects]]
+name = "Order picking"
+repo = "raphaelmoraes-petlove/order_picking"
+kind = "Operations research · co-authored"
+blurb = "Warehouse picking optimization comparing an exact MILP model with a GRASP metaheuristic (paper co-authored with C. Bonani and R. Moraes)."
+stack = ["Python", "MILP", "GRASP"]

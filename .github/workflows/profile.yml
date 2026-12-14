@@ -1,0 +1,122 @@
+# Builds every image of the profile and publishes it to an orphan branch:
+#   main        -> `output`          (referenced by README.md)
+#   claude/**   -> `output-preview`  (referenced by preview/README.md, for validation before merging)
+# Neither `main` nor the feature branch ever receives bot commits.
+name: profile
+
+on:
+  schedule:
+    - cron: "17 6 * * *" # daily, 06:17 UTC
+  workflow_dispatch:
+  push:
+    branches: [main, "claude/**"]
+    paths:
+      - profile.toml
+      - profile_pipeline/**
+      - assets/fonts/**
+      - requirements.txt
+      - .github/workflows/profile.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: profile-${{ github.ref == 'refs/heads/main' && 'output' || 'output-preview' }}
+  cancel-in-progress: false
+
+jobs:
+  # Runs the pipeline, the tests and the third-party snake action with a read-only token.
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install --require-hashes -r requirements.txt
+
+      - name: Test
+        run: |
+          python -m unittest discover -s tests 2>&1 | tee test.log
+          echo "PROFILE_TESTS=$(grep -oP '^Ran \K[0-9]+' test.log)" >> "$GITHUB_ENV"
+
+      - name: Restore the previous calendar (fallback if the API fails)
+        env:
+          TARGET: ${{ github.ref == 'refs/heads/main' && 'output' || 'output-preview' }}
+        run: |
+          mkdir -p dist
+          if git fetch --depth=1 origin "$TARGET" 2>/dev/null; then
+            git show FETCH_HEAD:calendar.json > previous-calendar.json 2>/dev/null || true
+          fi
+
+      - name: Build images
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cache=""
+          [ -s previous-calendar.json ] && cache="--cache previous-calendar.json"
+          python -m profile_pipeline --data github --out dist $cache
+
+      # Colours mirror profile_pipeline/theme.py (checked by tests/test_workflows.py).
+      - name: Snake
+        uses: Platane/snk/svg-only@d8f6715049803e982ee5ff501b6b9b7d5deeb09b # v3.5.0
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          outputs: |
+            dist/snake-light.svg?color_snake=#0e7490&color_dots=#e6ebf0,#a5f3fc,#22d3ee,#0891b2,#155e75
+            dist/snake-dark.svg?color_snake=#22d3ee&color_dots=#172030,#0c4a5a,#0e7490,#06b6d4,#67e8f9
+
+      - name: Check the output
+        run: |
+          test "$(ls dist/*.svg | wc -l)" -ge 40
+          python - <<'PY'
+          import json, pathlib, xml.etree.ElementTree as ET
+          for svg in pathlib.Path("dist").glob("*.svg"):
+              ET.parse(svg)  # every file must be well-formed
+          cal = json.loads(pathlib.Path("dist/calendar.json").read_text())
+          assert len(cal["days"]) >= 300, "calendar too short"
+          PY
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: profile-dist
+          path: dist/
+          retention-days: 3
+          if-no-files-found: error
+
+  # The only job with write access: no checkout, no third-party code, one push.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # push the generated branch only
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: profile-dist
+          path: dist
+
+      - name: Publish
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET: ${{ github.ref == 'refs/heads/main' && 'output' || 'output-preview' }}
+        working-directory: dist
+        run: |
+          git init -q -b "$TARGET"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "profile build ${GITHUB_RUN_NUMBER} from ${GITHUB_REF_NAME} (${GITHUB_SHA::7})"
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$TARGET"
+          {
+            echo "### Published to \`$TARGET\`"
+            echo "$(ls *.svg | wc -l) SVGs, $(du -ch *.svg | tail -1 | cut -f1) in total."
+          } >> "$GITHUB_STEP_SUMMARY"

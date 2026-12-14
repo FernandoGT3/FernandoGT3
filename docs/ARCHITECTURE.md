@@ -72,19 +72,21 @@ collapsed section; the rainbow edition is a link (not loaded with the page).
 
 ### Themes and screen sizes on GitHub
 
-Every image is written twice, with GitHub's `#gh-light-mode-only` and
-`#gh-dark-mode-only` suffixes; GitHub's stylesheet hides the variant that does
-not match the theme chosen on GitHub. `<picture>` with `prefers-color-scheme`
-is deliberately **not** used: since late 2026 GitHub's repository view no
-longer rewrites those queries, so they follow the operating-system theme
-instead of GitHub's (community discussion #210983). GitHub strips
-`loading="lazy"`, so the browser downloads both variants; this is accounted
-for in the weight budget.
+Each image is **one** `<picture>`, so exactly one image is ever displayed:
 
-`hero`, `toolbox`, `path`, `aries`, `life` and `colophon` also exist in a
-480 px **compact** layout. Each theme variant is wrapped in a `<picture>` whose
-only media query is `(max-width: 600px)`: evaluated natively by the browser,
-it needs no GitHub support, and a client that ignores it shows the wide image.
+* a `(prefers-color-scheme: dark)` source for the dark variant (GitHub's
+  documented method). Where GitHub rewrites these queries they follow the theme
+  chosen on GitHub; elsewhere they follow the OS theme. Either way the panels
+  carry their own background, so a mismatch is still legible.
+* for `hero`, `toolbox`, `path`, `aries`, `life` and `colophon`, compact
+  480 px sources with `(max-width: 600px)` written **before** the color
+  condition: if a rewrite ever invalidates the combined query, it stops
+  matching and the wide image of the right theme is used.
+
+History: the first release used GitHub's `#gh-light-mode-only` /
+`#gh-dark-mode-only` suffixes (two `<img>` per image). On the profile page both
+variants were displayed, so it was replaced by the single `<picture>` above.
+A test now forbids more than one `<img>` per `<picture>`.
 
 ### Rules every component follows (tested)
 
@@ -97,8 +99,8 @@ it needs no GitHub support, and a client that ignores it shows the wide image.
 * No scripts, event handlers or external resources. Fonts are subset and
   embedded; icons are inline paths (simple-icons, CC0).
 * Budgets: 120 kB per file (260 kB for Life). Measured with the real calendar,
-  the README loads ≈ 480 kB of SVG on desktop (both theme variants), ≈ 360 kB
-  on phones, ≈ 0.7 MB including the collapsed section.
+  the README loads ≈ 240 kB of SVG on desktop (one variant per image),
+  ≈ 180 kB on phones, ≈ 0.4 MB including the collapsed section.
 
 ## Running locally
 
@@ -171,7 +173,7 @@ push, open it on the branch, and delete `preview/` before merging. Checklist:
 | Generate the README from `profile.toml` | One source of truth; CI fails if the README drifts |
 | Native `##` headings with stage badges | Anchors, outline menu and screen readers keep working; the pipeline is identity, not navigation |
 | Own SVG components instead of third-party cards | No external services at view time, consistent design, light and dark |
-| `#gh-*-mode-only` instead of `<picture prefers-color-scheme>` | Since late 2026, GitHub's repository view follows the OS theme for `<picture>` |
+| One `<picture>` per image (`prefers-color-scheme`), not `#gh-*-mode-only` | The suffixes showed both theme variants on the profile page; `<picture>` can never duplicate, at worst it follows the OS theme |
 | `<picture media="(max-width: 600px)">` for compact layouts | Evaluated by the browser, no GitHub support needed, safe fallback |
 | Orphan `output` branch, force-pushed | No bot commits on `main`, no history growth |
 | Separate `build` (read) and `publish` (write) jobs | Third-party code and dependencies never hold a write token |
@@ -184,23 +186,21 @@ push, open it on the branch, and delete `preview/` before merging. Checklist:
 
 * 34 unit tests (contrast, safety, first frame, minimum type size, size and
   page-weight budgets, Life rules, schema, cache, private count, README sync,
-  theme suffixes, pinned actions and dependencies, least privilege).
+  one image per picture, pinned actions and dependencies, least privilege).
 * `actionlint` clean. Branch builds green; real calendar: 366 days, 554
   contributions, 526 of them private and anonymized.
-* GitHub's own Markdown renderer keeps the theme suffixes, the
-  `max-width` sources, `<details>` and the heading anchors; it strips
+* GitHub's own Markdown renderer keeps the `<picture>` sources, `<details>` and the heading anchors; it strips
   `loading="lazy"`.
-* Weight measured with real data: about 480 kB of SVG on desktop (both theme
-  variants), 360 kB on phones, 0.7 MB including the collapsed section.
+* Weight with real data: one variant per image, about 240 kB of SVG on
+  desktop and 180 kB on phones, about 0.4 MB including the collapsed section.
 
 ## Known limitations
 
-* Both theme variants of every image are downloaded (GitHub strips lazy loading).
+* Where GitHub does not rewrite `prefers-color-scheme`, images follow the OS
+  theme rather than the theme chosen on GitHub (each panel stays legible).
 * GitHub's image cache can delay the daily update by a few hours.
 * Animations play only where SVG CSS animations are supported; elsewhere the
   static picture is complete by design.
-* The `#gh-*-mode-only` suffixes are GitHub behavior, not documented API. If
-  GitHub drops them, both variants would show (see VALIDATION.md).
 * The calendar shows only this account's contributions; private ones appear
   as anonymized counts.
 

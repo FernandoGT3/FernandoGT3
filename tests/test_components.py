@@ -100,12 +100,12 @@ class PageWeightTests(unittest.TestCase):
         from profile_pipeline import readme
         profile, cal = load_profile(), sample_calendar()
         md = readme.compose(profile, "B/", "L/")
-        names = _re.findall(r'src="B/([a-z0-9-]+)-(?:light|dark)\.svg#', md)  # both variants are fetched
+        names = _re.findall(r'src="B/([a-z0-9-]+)-light\.svg"', md)  # one variant per <picture>
         specs = {s.name: s for s in SPECS}
         total = 0
         for n in names:
             if n in specs:
                 total += len(specs[n].render(profile, cal, THEMES[1]).encode())
-        total += 2 * 100_000  # snake (Platane/snk) is generated in the workflow; ~94 kB each
+        total += 100_000  # snake (Platane/snk) is generated in the workflow; ~94 kB
         # Worst case: the sample calendar is denser than the real one (Life ~185 kB vs ~100 kB).
-        self.assertLess(total, 1_000_000, f"{total / 1024:.0f} KiB")
+        self.assertLess(total, 600_000, f"{total / 1024:.0f} KiB")

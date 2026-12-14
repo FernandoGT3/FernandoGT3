@@ -23,9 +23,7 @@ Run them after pushing `claude/nice-mendel-qcox3s`; nothing here touches `main`.
 | "rainbow" link opens the rainbow Life | [ ] | [ ] | [ ] |
 | **Compact images are served** below 600 px (hero becomes vertical) | — | — | [ ] |
 
-If both variants of an image appear, GitHub stopped honoring the
-`#gh-*-mode-only` suffixes on that page: report it and fall back to a single
-theme-neutral variant. If the compact images are not served (the app ignores
+Each image is a single `<picture>`, so a panel can never appear twice. If the compact images are not served (the app ignores
 `media="(max-width: 600px)"`), nothing breaks: the wide image is shown.
 Decide then whether the wide images are legible enough or whether the compact
 layout should become the only layout for the text-heavy panels.
@@ -46,7 +44,7 @@ differently.
 
 ## 5. Performance
 
-- [ ] Browser dev tools → Network → Img: ≈ 480 kB of SVG on desktop (both theme variants are fetched), ≈ 0.7 MB in total.
+- [ ] Browser dev tools → Network → Img: ≈ 240 kB of SVG on desktop, ≈ 0.4 MB with the collapsed section open.
 
 ## 6. Release and rollback
 

@@ -32,10 +32,6 @@ class Theme:
 
     name: str = "graph"
 
-    @property
-    def slug(self) -> str:
-        return self.mode
-
 
 LIGHT = Theme(
     mode="light",
@@ -79,7 +75,7 @@ def contrast(a: str, b: str) -> float:
 
 
 def mix(a: str, b: str, t: float) -> str:
-    """Linear blend of two hex colours (t=0 -> a, t=1 -> b)."""
+    """Linear blend of two hex colors (t=0 -> a, t=1 -> b)."""
     ra, ga, ba = hex_to_rgb(a)
     rb, gb, bb = hex_to_rgb(b)
     return rgb_to_hex(ra + (rb - ra) * t, ga + (gb - ga) * t, ba + (bb - ba) * t)

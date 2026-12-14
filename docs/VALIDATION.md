@@ -23,7 +23,7 @@ Run them after pushing `claude/nice-mendel-qcox3s`; nothing here touches `main`.
 | "rainbow" link opens the rainbow Life | [ ] | [ ] | [ ] |
 | **Compact images are served** below 600 px (hero becomes vertical) | — | — | [ ] |
 
-If both variants of an image appear, GitHub stopped honouring the
+If both variants of an image appear, GitHub stopped honoring the
 `#gh-*-mode-only` suffixes on that page: report it and fall back to a single
 theme-neutral variant. If the compact images are not served (the app ignores
 `media="(max-width: 600px)"`), nothing breaks: the wide image is shown.
@@ -48,9 +48,6 @@ differently.
 
 - [ ] Browser dev tools → Network → Img: ≈ 480 kB of SVG on desktop (both theme variants are fetched), ≈ 0.7 MB in total.
 
-## 6. Merge (only with the owner's approval)
+## 6. Release and rollback
 
-1. Remove `preview/` and, after the merge, delete the `output-preview` branch.
-2. Merge to `main`; the push triggers **profile**, which publishes `output`.
-3. Check the profile page itself (github.com/FernandoGT3) in both themes and on a phone.
-4. The daily schedule starts from the next 06:17 UTC.
+See [RELEASE.md](RELEASE.md).

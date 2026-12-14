@@ -17,7 +17,7 @@ Branch `claude/nice-mendel-qcox3s`, base `74d8b14` (última `main`). A `main` n�
 | Calendário | Game of Life com o gradiente da identidade como assinatura; versão arco-íris como link; grade do Airflow e Snake numa seção recolhível, para evitar redundância |
 | Temas | Cada imagem é escrita em duas variantes, com os sufixos `#gh-light-mode-only` / `#gh-dark-mode-only`. `<picture prefers-color-scheme>` foi descartado: na visualização atual de repositórios do GitHub, ele segue o tema do sistema operacional, e não o do GitHub (discussão #210983, out/2026) |
 | Celular | Versões compactas de 480 px (hero, toolbox, path, aries, life, colophon) via `<picture>` apenas com `max-width: 600px`, avaliado pelo navegador; fallback para a versão larga |
-| Automação | `profile.yml` publica em branches órfãs: `output` (main) e `output-preview` (claude/**). `ci.yml` roda testes e verifica a sincronia dos READMEs. Dependabot mensal |
+| Automação | `profile.yml` em dois jobs: `build` (somente leitura; roda o pipeline, os testes e a Snake) e `publish` (escrita; sem checkout e sem código de terceiros). Publica em branches órfãs: `output` (main) e `output-preview` (claude/**). `ci.yml` roda testes e verifica a sincronia dos READMEs. Dependabot mensal |
 | Removidos | `cobrinha.yml` (quebrado), cards da Vercel, ícones sem evidência, e-mails e Instagram, layouts D1/D3, divisores em imagem |
 
 ## Testes e validações realizados
@@ -41,5 +41,5 @@ Ainda depende de olho humano (ver `VALIDATION.md`): troca de tema real no github
 2. **Validação visual no GitHub:** abrir `preview/README.md` na branch e seguir a seção 2 de `docs/VALIDATION.md`.
 3. ~~Contribuições privadas~~: já estão ativas (526 de 554).
 4. **Ajustes pontuais** após ver a página no GitHub.
-5. **Merge** somente com aprovação: remover `preview/` e `docs/STATUS.md`; depois do merge, apagar a branch `output-preview`.
+5. **Publicação** somente com aprovação: seguir `docs/RELEASE.md` (tag de segurança, remoção dos arquivos temporários, squash merge, rollback).
 6. Futuro (fora do escopo): extrair o Game of Life como projeto open source independente (ver o roadmap em `ARCHITECTURE.md`).

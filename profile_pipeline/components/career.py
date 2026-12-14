@@ -175,7 +175,7 @@ def aries(profile: dict, theme: Theme, compact: bool = False) -> str:
     res = profile["research"]
     W = COMPACT if compact else WIDE
     names = res["stages"]
-    subs = ["documents · databases · web", "orchestrated LLM agents", "human · animal · environment"]
+    subs = ["multiple data sources", "orchestrated LLM agents", "human · animal · environment"]
     svg = Svg(W, 1000, f'{res["name"]} research, conceptual overview',
               res["summary"] + " Flow: " + " → ".join(names) + ". Layers: " + ", ".join(res["layers"]) + ".")
     _aries_styles(svg, theme)

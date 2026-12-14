@@ -4,7 +4,7 @@ life      The signature. The last 365 days seed Conway's Game of Life on a
           torus (B3/S23) and the calendar is re-streamed one week per tick,
           so the board never dies. Cells fade in and out, a population
           sparkline plots the run and a counter tracks the generation.
-          A nod to Rainbow-Game-of-Life (C, Pthreads, OpenMP, MPI).
+          A nod to Rainbow-Game-of-Life (C, Pthreads, OpenMP).
 dag_grid  The year as an Apache Airflow grid view: weeks are DAG runs, days
           are task instances and bars are run size.
 """

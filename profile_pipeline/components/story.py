@@ -13,7 +13,7 @@ from ..theme import Theme
 # Markdown heading: identity without hurting navigation (headings keep anchors).
 STAGES = {
     "extract": "About",
-    "transform": "Toolbox & path",
+    "transform": "Toolbox & trajectory",
     "load": "Research & projects",
     "observe": "Activity",
     "orchestrate": "Behind this page",

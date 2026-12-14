@@ -30,7 +30,7 @@ class Day:
 class Calendar:
     weeks: list[list[Day]]  # Sunday-first columns, like GitHub
     source: str  # "github" | "sample" | "...-cache"
-    private: int = 0  # anonymised private contributions (only if enabled on the profile)
+    private: int = 0  # anonymized private contributions (only if enabled on the profile)
 
     @property
     def days(self) -> list[Day]:

@@ -42,8 +42,8 @@ value = "B.Sc. Computer Science · UNIFESP · 2026"
 # README prose (Markdown). The page structure lives in profile_pipeline/readme.py.
 [readme]
 intro = [
-  "Big Data Analyst at **Vivo (Telefônica Brasil)**, previously working across data architecture, analytics and engineering at **FiBrasil**. I am finishing a **B.Sc. in Computer Science at UNIFESP**, where I research LLM multi-agent systems for antimicrobial-resistance surveillance (**ARIES**, One Health), after a first degree in Science and Technology.",
-  "I like reliable data platforms, clear architecture and AI applied to real problems, from large-scale analytics to public-health surveillance. Most of my professional work lives in private repositories; here you will find research, study projects and this profile itself.",
+  "I work where data engineering, AI and cloud meet. Day to day, that means large-scale data at **Vivo (Telefônica Brasil)**; at **UNIFESP**, where I am finishing Computer Science, it means researching how LLM-based multi-agent systems can support antimicrobial-resistance surveillance (**ARIES**, One Health).",
+  "I care about reliable data platforms, clear architecture and AI applied to real problems. Most of my professional work lives in private repositories, so what you see here is research, study projects and this profile itself.",
 ]
 
 # The trajectory, as git branches. Only the order *inside* a branch is
@@ -149,19 +149,19 @@ stack = ["Python", "NetworkX", "LaTeX"]
 name = "Compiler"
 repo = "FernandoGT3/Compiler"
 kind = "Compilers"
-blurb = "A compiler for C- with Flex/Bison: AST, symbol table, semantic analysis and code generation."
+blurb = "A compiler for C-, a subset of C, built with Flex and Bison: AST, symbol table, semantic analysis and three-address code generation."
 stack = ["C", "Flex", "Bison"]
 
 [[projects]]
 name = "Rainbow Game of Life"
 repo = "FernandoGT3/Rainbow-Game-of-Life"
 kind = "HPC"
-blurb = "Serial, Pthreads and OpenMP versions with timing, plus an MPI version with domain decomposition."
-stack = ["C", "OpenMP", "Pthreads", "MPI"]
+blurb = "A colorful variant of Conway's Game of Life in C, with serial, Pthreads and OpenMP versions and timing measurements."
+stack = ["C", "Pthreads", "OpenMP"]
 
 [[projects]]
 name = "Order picking"
 repo = "raphaelmoraes-petlove/order_picking"
 kind = "Operations research · co-authored"
-blurb = "Warehouse picking optimisation comparing an exact MILP model with a GRASP metaheuristic (paper co-authored with C. Bonani and R. Moraes)."
+blurb = "Warehouse picking optimization comparing an exact MILP model with a GRASP metaheuristic (paper co-authored with C. Bonani and R. Moraes)."
 stack = ["Python", "MILP", "GRASP"]

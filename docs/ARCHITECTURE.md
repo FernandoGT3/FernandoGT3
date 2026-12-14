@@ -30,9 +30,9 @@ flowchart LR
 | `profile_pipeline/components/` | One module per component (below) |
 | `profile_pipeline/build.py` | Orchestration and CLI; writes `dist/`, `calendar.json`, `manifest.json` |
 | `profile_pipeline/readme.py` | Generates `README.md` and `preview/README.md` (theme suffixes, compact sources) |
-| `assets/fonts/` | Inter and JetBrains Mono, pre-subset to Latin (licences included) |
+| `assets/fonts/` | Inter and JetBrains Mono, pre-subset to Latin (licenses included) |
 | `tests/` | Unit, accessibility, safety, budget, README and workflow tests |
-| `preview/README.md` | The same page pointing at `output-preview`, for validation before merging (remove after) |
+| `preview/README.md` | *Optional, temporary.* The same page pointing at `output-preview`, to validate a branch on GitHub before merging; deleted at merge time and regenerated when needed |
 
 ## Composition
 
@@ -40,7 +40,7 @@ flowchart LR
 |:--|:--|:--|
 | *(header)* | — | `hero`: identity line, name, statement, three status lines, focus areas as a graph |
 | About | 01 · extract | Intro (Markdown text) and LinkedIn button |
-| Toolbox & path | 02 · transform | `toolbox` grouped by domain; `path` as `git log --graph --topo-order` |
+| Toolbox & trajectory | 02 · transform | `toolbox` grouped by domain; `path` as `git log --graph --topo-order` |
 | Research & projects | 03 · load | `aries` concept map; selected projects (HTML table) |
 | Activity | 04 · observe | `life` (signature); `<details>` with `dag` and `snake`; link to the rainbow edition |
 | Behind this page | 05 · orchestrate | `colophon`: the pipeline that built the page |
@@ -115,7 +115,7 @@ With `GITHUB_TOKEN` (or `GH_TOKEN`) set, `--data github` uses the real calendar.
 
 | Workflow | Trigger | Permissions | Does |
 |:--|:--|:--|:--|
-| `profile.yml` | daily 06:17 UTC, manual, push to `main` or `claude/**` touching the pipeline | `contents: write` on the job only | test → build with the real calendar → snake → check → force-push an orphan commit to `output` (main) or `output-preview` (feature branches) |
+| `profile.yml` | daily 06:17 UTC, manual, push to `main` or `claude/**` touching the pipeline | `build`: read only · `publish`: `contents: write` | **build**: test → build with the real calendar → snake → check → upload artifact. **publish**: download artifact → force-push an orphan commit to `output` (main) or `output-preview` (feature branches) |
 | `ci.yml` | every push and pull request | `contents: read` | tests; both READMEs in sync with `profile.toml` |
 | Dependabot | monthly | — | updates pinned actions and Python packages |
 
@@ -126,13 +126,15 @@ With `GITHUB_TOKEN` (or `GH_TOKEN`) set, `--data github` uses the real calendar.
   instead of publishing an empty board (the old snake failed silently for
   months). Every SVG is parsed before publishing.
 * **Security.** Actions pinned to full commit SHAs; only `GITHUB_TOKEN`, no
-  personal tokens; the only write is the generated branch; no
-  `pull_request_target`, no untrusted input in shell commands.
+  personal tokens. Python dependencies and the third-party snake action run
+  in the read-only `build` job; the `publish` job has write access but no
+  checkout and no third-party code, and its only write is the generated
+  branch. No `pull_request_target`, no untrusted input in shell commands.
 
 ### Private contributions
 
 The GraphQL query runs as the workflow, i.e. as an anonymous viewer of the
-profile. Private contributions are included (anonymised, as counts only) **if
+profile. Private contributions are included (anonymized, as counts only) **if
 and only if** *Settings → Public profile → Contributions & activity → Include
 private contributions on my profile* is enabled. The total also comes back as
 `restrictedContributionsCount` and is shown in the Airflow grid

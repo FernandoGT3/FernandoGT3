@@ -37,7 +37,7 @@ class ReadmeTests(unittest.TestCase):
 
     def test_sections_are_native_headings(self):
         headings = re.findall(r"^## .*> ([^<>\n]+)$", self.md, flags=re.M)
-        self.assertEqual(headings, ["About", "Toolbox & path", "Research & projects", "Activity", "Behind this page"])
+        self.assertEqual(headings, ["About", "Toolbox & trajectory", "Research & projects", "Activity", "Behind this page"])
 
     def test_intro_is_text_not_image(self):
         for paragraph in load_profile()["readme"]["intro"]:
@@ -70,6 +70,11 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("permissions:\n  contents: read", self.ci)
         self.assertNotIn("contents: write", self.ci)
         self.assertEqual(self.profile.count("contents: write"), 1)
+        publish = self.profile[self.profile.index("  publish:"):]
+        self.assertIn("contents: write", publish)  # write access lives only in the publish job
+        self.assertNotIn("Platane/snk", publish)
+        self.assertNotIn("actions/checkout", publish)
+        self.assertNotIn("pip install", publish)
 
     def test_only_generated_branches_are_written(self):
         pushes = re.findall(r"git push[^\n]*", self.profile)

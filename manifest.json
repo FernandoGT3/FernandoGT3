@@ -1,0 +1,118 @@
+{
+ "calendar_source": "github",
+ "files": {
+  "aries-dark.svg": {
+   "bytes": 18168,
+   "sha256": "11e9947ba09b663a"
+  },
+  "aries-light.svg": {
+   "bytes": 18168,
+   "sha256": "55457ca40eb9a99a"
+  },
+  "colophon-dark.svg": {
+   "bytes": 16893,
+   "sha256": "7a37ffe07e39dc34"
+  },
+  "colophon-light.svg": {
+   "bytes": 16893,
+   "sha256": "ce0157da954ba608"
+  },
+  "dag-dark.svg": {
+   "bytes": 54698,
+   "sha256": "7ac7c3dfce2032bc"
+  },
+  "dag-light.svg": {
+   "bytes": 54698,
+   "sha256": "eff3c7c4c18103c6"
+  },
+  "hero-dark.svg": {
+   "bytes": 32906,
+   "sha256": "f154766bd236e2af"
+  },
+  "hero-light.svg": {
+   "bytes": 32906,
+   "sha256": "f93266e275f44a3d"
+  },
+  "life-dark.svg": {
+   "bytes": 152090,
+   "sha256": "a6125d879adeed22"
+  },
+  "life-light.svg": {
+   "bytes": 152090,
+   "sha256": "6cb481dd33770a94"
+  },
+  "life-rainbow-dark.svg": {
+   "bytes": 152090,
+   "sha256": "9604abfe312e1d34"
+  },
+  "life-rainbow-light.svg": {
+   "bytes": 152090,
+   "sha256": "4e6f85f7d9181595"
+  },
+  "linkedin-dark.svg": {
+   "bytes": 3267,
+   "sha256": "f2ceee4316128f25"
+  },
+  "linkedin-light.svg": {
+   "bytes": 3267,
+   "sha256": "4e8925f9292d974c"
+  },
+  "path-dark.svg": {
+   "bytes": 14095,
+   "sha256": "e5c70e376973216c"
+  },
+  "path-light.svg": {
+   "bytes": 14095,
+   "sha256": "6fc14dbb284c07a0"
+  },
+  "stage-extract-dark.svg": {
+   "bytes": 2328,
+   "sha256": "5d7388e73841d7d2"
+  },
+  "stage-extract-light.svg": {
+   "bytes": 2328,
+   "sha256": "80a8938c63c1c26f"
+  },
+  "stage-load-dark.svg": {
+   "bytes": 2201,
+   "sha256": "e207b474f7f2ff69"
+  },
+  "stage-load-light.svg": {
+   "bytes": 2201,
+   "sha256": "207e6a14216bbeff"
+  },
+  "stage-observe-dark.svg": {
+   "bytes": 2347,
+   "sha256": "86aebfe881d0e6bd"
+  },
+  "stage-observe-light.svg": {
+   "bytes": 2347,
+   "sha256": "c4f8ad1b901f8164"
+  },
+  "stage-orchestrate-dark.svg": {
+   "bytes": 2531,
+   "sha256": "030214200bd042ef"
+  },
+  "stage-orchestrate-light.svg": {
+   "bytes": 2531,
+   "sha256": "8cd497ff049de49d"
+  },
+  "stage-transform-dark.svg": {
+   "bytes": 2463,
+   "sha256": "7a1b7c88608dc769"
+  },
+  "stage-transform-light.svg": {
+   "bytes": 2463,
+   "sha256": "ed65458f5f486ed3"
+  },
+  "toolbox-dark.svg": {
+   "bytes": 45986,
+   "sha256": "dde719e7eef7ae9c"
+  },
+  "toolbox-light.svg": {
+   "bytes": 45986,
+   "sha256": "40791e1f98b155ca"
+  }
+ },
+ "generated": "2027-01-02"
+}
